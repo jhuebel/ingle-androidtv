@@ -3,7 +3,8 @@ package io.github.jhuebel.seilf.ui
 import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -13,8 +14,14 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.sp
+import androidx.tv.material3.Text
 import androidx.compose.ui.unit.IntSize
+import io.github.jhuebel.seilf.NowPlaying
 import io.github.jhuebel.seilf.R
 import kotlin.math.PI
 import kotlin.math.abs
@@ -116,7 +123,7 @@ object Mirrie {
  * on true black between them, so an OLED screen has most of its pixels off most of the time.
  */
 @Composable
-fun MirrieDancers() {
+fun MirrieDancers(now: NowPlaying? = null) {
     val context = LocalContext.current
     val first = remember { Idle.firstForm ?: (0 until Mirrie.forms.size).random() }
     var elapsed by remember { mutableFloatStateOf(0f) }
@@ -129,7 +136,8 @@ fun MirrieDancers() {
     // the pictures are held only while their form shows
     val images: List<ImageBitmap?> = remember(index) { form.map { s -> s.res?.let { ImageBitmap.imageResource(context.resources, it) } } }
     val fade = Mirrie.brightness(elapsed % Mirrie.CYCLE)
-    Canvas(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Canvas(Modifier.fillMaxSize()) {
         if (fade <= 0f) return@Canvas
         val k = size.width / 1920f
         val tau = (2 * PI).toFloat()
@@ -157,6 +165,47 @@ fun MirrieDancers() {
                 } else {
                     drawCircle(Brush.radialGradient(listOf(s.tint, Color.Transparent), Offset.Zero, w / 2), radius = w / 2, center = Offset.Zero, alpha = alpha)
                 }
+            }
+        }
+    }
+    DriftingBook(elapsed, now)
+    }
+}
+
+/**
+ * The book (cover, name, chapter, time left), or the Ingle shelf and the time when none is loaded,
+ * appears in one place after another: in for 3 s, there until 28 s, out for 3 s, then dark until a
+ * minute has passed.
+ */
+@Composable
+private fun DriftingBook(elapsed: Float, now: NowPlaying?) {
+    val phase = elapsed % 60f
+    val alpha = when {
+        phase < 3f -> phase / 3f
+        phase < 28f -> 1f
+        phase < 31f -> 1f - (phase - 28f) / 3f
+        else -> 0f
+    }
+    if (alpha <= 0f) return
+    val places = listOf(300f to 300f, 760f to 560f, 420f to 200f, 820f to 300f, 360f to 600f)
+    val place = places[(elapsed / 60f).toInt() % places.size]
+    val context = LocalContext.current
+    val time = remember(elapsed.toInt()) { android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date()) }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val k = maxWidth / 1920f
+        Row(Modifier.offset(k * place.first, k * place.second).alpha(alpha), verticalAlignment = Alignment.CenterVertically) {
+            if (now != null) {
+                Cover(now.coverUrl, k * 230f)
+                Spacer(Modifier.width(k * 40f))
+                Column(Modifier.width(k * 560f)) {
+                    Text(now.title, color = Cream, fontSize = (k.value * 40f).sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                    Text(now.chapter, color = Cream.copy(alpha = 0.7f), fontSize = (k.value * 26f).sp, maxLines = 1)
+                    Text(now.left, color = Muted, fontSize = (k.value * 26f).sp, maxLines = 1)
+                }
+            } else {
+                ShelfLogo(Modifier.width(k * 230f))
+                Spacer(Modifier.width(k * 40f))
+                Text(time, color = Cream, fontSize = (k.value * 96f).sp, fontWeight = FontWeight.Bold)
             }
         }
     }

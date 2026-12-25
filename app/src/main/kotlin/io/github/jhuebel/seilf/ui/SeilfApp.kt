@@ -16,7 +16,7 @@ fun SeilfApp(model: AppViewModel) {
     IdleWatch()
     Box(Modifier.fillMaxSize()) {
         Screens(model)
-        if (Idle.saving) MirrieDancers()
+        if (Idle.saving) MirrieDancers(model.nowPlaying)
     }
 }
 

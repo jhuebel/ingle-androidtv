@@ -25,7 +25,12 @@ sealed interface Screen {
     object Main : Screen
 }
 
+/** The book that is loaded, for the screensaver to show. The player fills this in when it is built. */
+class NowPlaying(val title: String, val coverUrl: String, val chapter: String, val left: String)
+
 class AppViewModel(app: Application) : AndroidViewModel(app) {
+    var nowPlaying by mutableStateOf<NowPlaying?>(null)
+
     val client = AbsClient(PrefsAccountStore(app))
     var screen: Screen by mutableStateOf(Screen.Loading)
         private set
