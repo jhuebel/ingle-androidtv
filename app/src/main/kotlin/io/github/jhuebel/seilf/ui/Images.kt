@@ -26,7 +26,7 @@ import io.github.jhuebel.seilf.data.Books
 fun Wash(url: String?, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize()) {
         if (url != null) AsyncImage(url, null, Modifier.fillMaxSize().alpha(0.55f), contentScale = ContentScale.Crop)
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xCC0A1229), Color(0xF20A1229)))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xCC0B1321), Color(0xF20B1321)))))
     }
 }
 

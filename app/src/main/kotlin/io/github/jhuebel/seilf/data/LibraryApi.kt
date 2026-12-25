@@ -92,7 +92,7 @@ class LibraryApi(private val client: AbsClient) {
 
     suspend fun startSession(itemId: String, forceTranscode: Boolean): PlaySession {
         val body = buildJsonObject {
-            putJsonObject("deviceInfo") { put("deviceId", client.deviceId); put("clientName", "Seilf"); put("clientVersion", client.appVersion) }
+            putJsonObject("deviceInfo") { put("deviceId", client.deviceId); put("clientName", "Ingle"); put("clientVersion", client.appVersion) }
             put("mediaPlayer", "exoplayer")
             put("forceTranscode", forceTranscode)
             putJsonArray("supportedMimeTypes") { listOf("audio/mpeg", "audio/mp4", "audio/aac", "audio/flac", "audio/ogg", "audio/opus").forEach { add(it) } }

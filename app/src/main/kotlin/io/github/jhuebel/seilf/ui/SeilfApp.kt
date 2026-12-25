@@ -14,7 +14,7 @@ import io.github.jhuebel.seilf.Screen
 @Composable
 fun SeilfApp(model: AppViewModel) {
     when (val screen = model.screen) {
-        Screen.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { Text("Seilf", color = Gold, style = MaterialTheme.typography.displaySmall) }
+        Screen.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { Text("Ingle", color = Gold, style = MaterialTheme.typography.displaySmall) }
         is Screen.SignIn -> {
             // Back returns to the saved users, when there are any
             if (model.users().isNotEmpty()) BackHandler { model.showUsers() }
