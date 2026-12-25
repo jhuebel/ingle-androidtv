@@ -35,6 +35,9 @@ field() { key DPAD_CENTER 0.8; $E text "$1" >/dev/null; sleep 0.5; key ENTER; } 
 sign_in() {   # sign_in <user>: the form is empty and its first field is focused
   field "$ADDR"; key DPAD_DOWN; field "$1"; key DPAD_RIGHT; field pw; key DPAD_DOWN; key DPAD_CENTER 2.5
 }
+sidebar_item() {   # open the sidebar and press Down <n> times from its first item, then OK
+  key DPAD_LEFT 1.2; for i in $(seq 1 "$1"); do key DPAD_DOWN 0.3; done; key DPAD_CENTER 1.5
+}
 launch() { $E adb shell am force-stop $PKG; $E adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4; }
 
 echo "taking screenshots into $OUT"
@@ -45,12 +48,17 @@ shot sign-in
 sign_in ann
 shot avatar
 key DPAD_RIGHT; key DPAD_RIGHT; key DPAD_CENTER 1.5          # the owl
-key DPAD_CENTER 1.5                                            # Switch user
+sleep 5                                                        # the shelves load
+sidebar_item 8                                                 # Switch user
 key DPAD_DOWN; key DPAD_CENTER 1.5                             # Add user
 sign_in bob
 key DPAD_DOWN 0.4; for i in 1 2 3 4 5 6 7 8; do key DPAD_RIGHT 0.2; done; key DPAD_CENTER 1.5   # a different picture
+sleep 5                                                        # the shelves load
 shot home
-key DPAD_CENTER 1.5                                            # Switch user
+key DPAD_LEFT 1.5
+shot sidebar
+key BACK 0.8
+sidebar_item 8                                                 # Switch user
 
 # give the first user a PIN (1234), as Settings will; the app must not be running while its data is edited
 $E adb shell am force-stop $PKG
@@ -66,7 +74,8 @@ PY
 podman exec -i homeshelf-emulator adb shell "run-as $PKG sh -c 'cat > shared_prefs/accounts.xml'" < "$OUT/.accounts.xml"
 rm -f "$OUT/.accounts.xml"
 launch                                                         # opens bob, who has no PIN
-key DPAD_CENTER 1.5                                            # Switch user
+sleep 3
+sidebar_item 8                                                 # Switch user
 shot users
 key DPAD_CENTER 1.5                                            # ann, who has a PIN
 key 1 0.3; key 2 0.3
