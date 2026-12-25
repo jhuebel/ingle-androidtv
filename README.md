@@ -10,6 +10,8 @@ Ingle is independent: it is not made by, affiliated with, or endorsed by the Aud
 
 Status: in progress. Users (sign-in, saved users, optional PINs, pictures), the home shelves, browsing, book details and search work; playback, settings and stats are being ported.
 
+The screensaver is **Mirrie Dancers**, a slow, diffuse aurora on true black that drifts through the six forms of the northern lights and rests on black between them. It starts after 5 minutes without a button press, and any button ends it. The pictures are drawn by `tools/make_aurora.py` (needs numpy and Pillow); `ui/MirrieDancers.kt` moves them.
+
 ## Screenshots
 | | |
 |---|---|

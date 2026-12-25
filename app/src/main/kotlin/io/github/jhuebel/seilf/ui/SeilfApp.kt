@@ -13,6 +13,15 @@ import io.github.jhuebel.seilf.Screen
 
 @Composable
 fun SeilfApp(model: AppViewModel) {
+    IdleWatch()
+    Box(Modifier.fillMaxSize()) {
+        Screens(model)
+        if (Idle.saving) MirrieDancers()
+    }
+}
+
+@Composable
+private fun Screens(model: AppViewModel) {
     when (val screen = model.screen) {
         Screen.Loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { Text("Ingle", color = Gold, style = MaterialTheme.typography.displaySmall) }
         is Screen.SignIn -> {
