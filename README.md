@@ -15,8 +15,12 @@ Status: in progress. Users (sign-in, saved users, optional PINs, pictures) and t
 | **Who is listening?** with a picture, PIN marker and server for each user | **PIN** entry with an on-screen keypad (or the remote's digit keys) |
 | ![Remove user](docs/screenshots/remove-user.png) | ![Home](docs/screenshots/home.png) |
 | **Remove a user** with Menu (or by holding OK): it only forgets the sign-in on this device | **Home**: details of the highlighted book above your shelves, with its cover |
-| ![Sidebar](docs/screenshots/sidebar.png) | |
-| **Sidebar** (press Left): your library, browsing, stats, settings and account | |
+| ![Sidebar](docs/screenshots/sidebar.png) | ![All books](docs/screenshots/all-books.png) |
+| **Sidebar** (press Left): your library, browsing, stats, settings and account | **All books**, as a grid (or a list); long-press OK on a book for its options |
+| ![Book](docs/screenshots/detail.png) | ![Series](docs/screenshots/series.png) |
+| **Book**: description, progress and what you can do with it | **Series**, with how far through each you are |
+| ![Authors](docs/screenshots/authors.png) | ![Search](docs/screenshots/search.png) |
+| **Authors** | **Search** books, series and authors as you type (three letters or more) |
 
 User names and servers in the screenshots come from a test server (`tools/mock-abs.py`). They are retaken by
 `tools/screenshots.sh`; see [Screenshots](#keeping-the-screenshots-current) below.
@@ -43,10 +47,11 @@ without a window, so it needs only `/dev/kvm`; you drive it with keys and look a
     tools/emulator.sh key DPAD_RIGHT   # DPAD_UP/DOWN/LEFT/CENTER, BACK, HOME, MEDIA_PLAY_PAUSE ...
     tools/emulator.sh text 'hello'
     tools/emulator.sh shot out.png
-    tools/emulator.sh stop
+    tools/emulator.sh watch     # a view-only window on the emulator (needs scrcpy); mouse and keys are ignored
+tools/emulator.sh stop
 
 `tools/mock-abs.py` is a tiny fake Audiobookshelf (users `ann` and `bob`, password `pw`) for trying the screens
-without a real server. Run it on the host and, from the emulator container, use `169.254.1.2:13378` as the address.
+without a real server. Run it on the host and, from the emulator container, use `10.0.2.2:13378` as the address.
 
 The emulator uses software graphics (`EMU_GPU=off`), which is slow but reliable in a container; the
 other modes crashed it here. Set `EMU_WIPE=1` on `start` to reset the virtual device. The device and its

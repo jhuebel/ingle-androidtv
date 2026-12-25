@@ -35,10 +35,7 @@ fun UsersScreen(
     val first = remember { FocusRequester() }
 
     Row(Modifier.fillMaxSize().padding(64.dp), horizontalArrangement = Arrangement.spacedBy(64.dp)) {
-        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center) {
-            Text("Homeshelf", style = MaterialTheme.typography.displayMedium, color = Amber)
-            Text("Audiobookshelf on your TV", color = Muted)
-        }
+        BrandPanel(Modifier.weight(1f).fillMaxHeight())
         if (removing != null) {
             ConfirmRemove(removing!!, Modifier.weight(1f).fillMaxHeight(),
                 onConfirm = { onRemove(removing!!); removing = null }, onCancel = { removing = null })

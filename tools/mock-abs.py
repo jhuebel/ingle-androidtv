@@ -14,7 +14,7 @@ import argparse, json, re, threading, urllib.error, urllib.request, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 FAKE_USERS = {"ann": "u-ann", "bob": "u-bob"}
-FAKE_HOST = "169.254.1.2:13378"   # the host as seen from the emulator container
+FAKE_HOST = "10.0.2.2:13378"   # the host as seen from the emulator container
 ARGS = None
 UP = {"user": "", "password": "", "url": "", "host": "", "token": ""}
 UP_LOCK = threading.Lock()

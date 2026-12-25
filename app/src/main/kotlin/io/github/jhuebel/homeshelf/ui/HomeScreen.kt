@@ -70,10 +70,10 @@ fun DetailsHeader(d: Details?, modifier: Modifier = Modifier) {
 @Composable
 fun EntryTile(
     entry: Entry, baseUrl: String, marks: Map<String, Books.Mark>, size: androidx.compose.ui.unit.Dp,
-    onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null,
+    onClick: () -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, label: String? = null,
 ) {
     when (entry) {
-        is Entry.BookEntry -> Tile(entry.name, size, onClick, modifier, onLongClick) {
+        is Entry.BookEntry -> Tile(label ?: entry.name, size, onClick, modifier, onLongClick) {
             Cover(Books.coverUrl(baseUrl, entry.book.id, 300), size, marks[entry.book.id])
         }
         is Entry.SeriesEntry -> {

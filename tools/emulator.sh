@@ -6,10 +6,11 @@
 #   tools/emulator.sh key DPAD_RIGHT   send a key (DPAD_UP/DOWN/LEFT/CENTER, BACK, HOME, MEDIA_PLAY_PAUSE ...)
 #   tools/emulator.sh text 'hello' type text
 #   tools/emulator.sh shot out.png take a screenshot
+#   tools/emulator.sh watch        open a view-only window on the running emulator
 #   tools/emulator.sh adb ...      any other adb command
 #   tools/emulator.sh stop         shut it down
 #
-# The host is reachable from the emulator at 169.254.1.2 (a private address that identifies nothing).
+# The host is reachable from the emulator at 10.0.2.2 (the emulator's standard name for the host).
 # Needs /dev/kvm. The virtual device is kept in ~/.cache/homeshelf-androidtv-avd.
 set -e
 cd "$(dirname "$0")/.."
@@ -28,7 +29,7 @@ case "$1" in
       echo "already running"; exit 0
     fi
     mkdir -p "$AVD_DIR/home"   # a persistent HOME keeps the adb key, which the virtual device remembers
-    podman run -d --rm --name "$NAME" --userns=keep-id --device /dev/kvm --shm-size=2g \
+    podman run -d --rm --name "$NAME" --userns=keep-id --device /dev/kvm --shm-size=2g --network=host \
       -v "$PWD":/work:z -v "$AVD_DIR":/avd:Z \
       -e HOME=/avd/home -e ANDROID_USER_HOME=/avd/home/.android -e ANDROID_AVD_HOME=/avd \
       "$IMAGE" sh -c "
@@ -49,6 +50,9 @@ case "$1" in
     in_box adb install -r app/build/outputs/apk/debug/app-debug.apk
     in_box adb shell monkey -p io.github.jhuebel.homeshelf -c android.intent.category.LEANBACK_LAUNCHER 1
     ;;
+  watch) # a window that shows the emulator but ignores your mouse and keyboard (view-only), so nothing can be clicked by accident
+    command -v scrcpy >/dev/null || { echo "install scrcpy first (brew install scrcpy)"; exit 1; }
+    exec scrcpy --no-control --no-audio --window-title "Homeshelf emulator (view only)" --max-size 1280 ;;
   key)   in_box adb shell input keyevent "KEYCODE_$2" ;;
   text)  in_box adb shell input text "$2" ;;
   shot)  in_box adb exec-out screencap -p > "${2:-screen.png}" ;;

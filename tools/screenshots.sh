@@ -12,7 +12,7 @@ cd "$(dirname "$0")/.."
 E=tools/emulator.sh
 PKG=io.github.jhuebel.homeshelf
 OUT=docs/screenshots
-ADDR=169.254.1.2:13378   # the fake server on the host as the emulator sees it; a private address that identifies nothing
+ADDR=10.0.2.2:13378   # the fake server on the host as the emulator sees it; the emulator's standard name for the host
 LOGIN="$HOME/.config/homeshelf-test-login"
 
 command -v python3 >/dev/null || { echo "python3 is needed for the fake server" >&2; exit 1; }
@@ -35,8 +35,9 @@ field() { key DPAD_CENTER 0.8; $E text "$1" >/dev/null; sleep 0.5; key ENTER; } 
 sign_in() {   # sign_in <user>: the form is empty and its first field is focused
   field "$ADDR"; key DPAD_DOWN; field "$1"; key DPAD_RIGHT; field pw; key DPAD_DOWN; key DPAD_CENTER 2.5
 }
-sidebar_item() {   # open the sidebar and press Down <n> times from its first item, then OK
-  key DPAD_LEFT 1.2; for i in $(seq 1 "$1"); do key DPAD_DOWN 0.3; done; key DPAD_CENTER 1.5
+sidebar_item() {   # open the sidebar, go to its first item, press Down <n> times, then OK
+  key DPAD_LEFT 1.2; for i in 1 2 3 4 5 6 7 8 9 10; do key DPAD_UP 0.15; done
+  for i in $(seq 1 "$1"); do key DPAD_DOWN 0.3; done; key DPAD_CENTER 1.8
 }
 launch() { $E adb shell am force-stop $PKG; $E adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4; }
 
@@ -58,6 +59,13 @@ shot home
 key DPAD_LEFT 1.5
 shot sidebar
 key BACK 0.8
+sidebar_item 1; shot all-books                                 # All books
+key DPAD_CENTER 3; shot detail                                 # the first book
+key BACK 1.5
+sidebar_item 2; shot series
+sidebar_item 3; shot authors
+sidebar_item 5                                                 # Search
+key DPAD_CENTER 1; $E text mars >/dev/null; sleep 1; key ENTER 4; shot search
 sidebar_item 8                                                 # Switch user
 
 # give the first user a PIN (1234), as Settings will; the app must not be running while its data is edited
