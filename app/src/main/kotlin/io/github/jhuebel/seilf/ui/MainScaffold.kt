@@ -27,7 +27,7 @@ fun MainScaffold(model: AppViewModel) {
 
     ModalNavigationDrawer(
         drawerState = drawer,
-        scrimBrush = Brush.horizontalGradient(listOf(Color(0xE6000000), Color(0x00000000))),
+        scrimBrush = Brush.horizontalGradient(listOf(Color(0xE605090F), Color(0x0005090F))),
         drawerContent = { value ->
             val expanded = value == DrawerValue.Open
             Column(
