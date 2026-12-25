@@ -5,7 +5,7 @@ Google TV (including Onn streaming devices) and Amazon Fire TV. It is the siblin
 written from scratch in Kotlin with Compose for TV and Media3.
 
 *Seilf* (pronounced like "shelf") is the Irish word for a shelf. The look is drawn from Irish illuminated
-manuscripts: St Patrick's blue, manuscript gold, and a woven knot under the books.
+manuscripts: St Patrick's blue, leather-bound books with gilt bands on a walnut shelf, and a small trefoil knot under the shelf.
 Seilf is independent: it is not made by, affiliated with, or endorsed by the Audiobookshelf project.
 
 Status: in progress. Users (sign-in, saved users, optional PINs, pictures), the home shelves, browsing, book details and search work; playback, settings and stats are being ported.
