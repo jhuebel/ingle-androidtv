@@ -1,80 +1,186 @@
 package io.github.jhuebel.seilf.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.*
+import androidx.tv.material3.ClickableSurfaceDefaults
+import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
 import io.github.jhuebel.seilf.AppViewModel
+import io.github.jhuebel.seilf.R
 
-/** The signed-in app: a sidebar that opens with Left, and the screen on top of the back stack. */
-@OptIn(ExperimentalTvMaterial3Api::class)
+/**
+ * The signed-in app: the screen on top of the back stack, and a sidebar that slides in over it
+ * when Left is pressed at the left edge of a screen. Right or Back closes it.
+ */
+@OptIn(ExperimentalTvMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
 fun MainScaffold(model: AppViewModel) {
-    val drawer = rememberDrawerState(DrawerValue.Closed)
-    var pickingLibrary by remember { mutableStateOf(false) }
-    val open = drawer.currentValue == DrawerValue.Open
-    BackHandler(open) { drawer.setValue(DrawerValue.Closed) }
+    var open by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    BackHandler(open) { open = false }
     BackHandler(!open && model.stack.size > 1) { model.back() }
 
-    ModalNavigationDrawer(
-        drawerState = drawer,
-        scrimBrush = Brush.horizontalGradient(listOf(Color(0xE605090F), Color(0x0005090F))),
-        drawerContent = { value ->
-            val expanded = value == DrawerValue.Open
-            Column(
-                Modifier.fillMaxHeight().background(SidebarBg).padding(horizontal = 10.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-            ) {
-                fun go(route: Route) { model.goTo(route); drawer.setValue(DrawerValue.Closed) }
-                // opening the sidebar lands on the current page, not on whatever is level with the tile you left
-                val here = remember { FocusRequester() }
-                LaunchedEffect(expanded) { if (expanded) runCatching { here.requestFocus() } }
-                fun Modifier.ifHere(selected: Boolean) = if (selected) focusRequester(here) else this
-                val current = model.route
-                if (model.libraries.size > 1) {
-                    Item("▾", model.libraryName, expanded, false) { pickingLibrary = !pickingLibrary }
-                    if (pickingLibrary && expanded) model.libraries.forEach { lib ->
-                        Item("", "   " + lib.name, true, lib.id == model.libraryId) { model.selectLibrary(lib.id); pickingLibrary = false; drawer.setValue(DrawerValue.Closed) }
-                    }
-                }
-                Item("⌂", "Home", expanded, current == Route.Home, Modifier.ifHere(current == Route.Home)) { go(Route.Home) }
-                Item("▤", "All books", expanded, (current as? Route.Grid)?.title == "All books", Modifier.ifHere((current as? Route.Grid)?.title == "All books")) { go(Route.Grid(GridKind.Books, "All books")) }
-                Item("≡", "Series", expanded, (current as? Route.Grid)?.kind == GridKind.Series, Modifier.ifHere((current as? Route.Grid)?.kind == GridKind.Series)) { go(Route.Grid(GridKind.Series, "Series")) }
-                Item("☻", "Authors", expanded, (current as? Route.Grid)?.kind == GridKind.Authors, Modifier.ifHere((current as? Route.Grid)?.kind == GridKind.Authors)) { go(Route.Grid(GridKind.Authors, "Authors")) }
-                Item("▣", "Collections", expanded, (current as? Route.Grid)?.kind == GridKind.Collections, Modifier.ifHere((current as? Route.Grid)?.kind == GridKind.Collections)) { go(Route.Grid(GridKind.Collections, "Collections")) }
-                Item("⌕", "Search", expanded, current == Route.Search, Modifier.ifHere(current == Route.Search)) { go(Route.Search) }
-                Spacer(Modifier.height(8.dp))
-                if (expanded) Text(model.client.account?.username.orEmpty(), color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 16.dp))
-                Item("♪", "Your stats", expanded, current == Route.Stats, Modifier.ifHere(current == Route.Stats)) { go(Route.Stats) }
-                Item("⚙", "Settings", expanded, current == Route.Settings, Modifier.ifHere(current == Route.Settings)) { go(Route.Settings) }
-                Item("⇄", "Switch user", expanded, false) { model.switchUser() }
-                Item("✕", "Sign out", expanded, false) { model.signOut() }
-            }
+    // after the sidebar closes, put focus back where it was on the screen
+    var wasOpen by remember { mutableStateOf(false) }
+    LaunchedEffect(open) {
+        if (!open && wasOpen) { kotlinx.coroutines.delay(60); runCatching { focus.moveFocus(FocusDirection.Enter) } }
+        wasOpen = open
+    }
+
+    Box(
+        Modifier.fillMaxSize().onKeyEvent { event ->
+            // a Left the screen could not use (no tile further left) opens the sidebar
+            if (!open && event.type == KeyEventType.KeyDown && event.key == Key.DirectionLeft) {
+                if (!focus.moveFocus(FocusDirection.Left)) open = true
+                true
+            } else false
         },
     ) {
-        Box(Modifier.fillMaxSize().padding(start = 80.dp)) { RouteContent(model) }
+        Box(Modifier.fillMaxSize().focusGroup()) { RouteContent(model) }
+        AnimatedVisibility(open, enter = fadeIn(tween(160)), exit = fadeOut(tween(120))) {
+            Box(Modifier.fillMaxSize().background(Color(0x8C05090F)))
+        }
+        AnimatedVisibility(
+            open,
+            enter = slideInHorizontally(tween(180)) { -it },
+            exit = slideOutHorizontally(tween(140)) { -it },
+        ) { Sidebar(model) { open = false } }
     }
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun NavigationDrawerScope.Item(
-    glyph: String, label: String, expanded: Boolean, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit,
+private fun Sidebar(model: AppViewModel, close: () -> Unit) {
+    var pickingLibrary by remember { mutableStateOf(false) }
+    val here = remember { FocusRequester() }
+    fun go(route: Route) { model.goTo(route); close() }
+    val current = model.route
+    val grid = current as? Route.Grid
+    val isHome = current == Route.Home
+    val isAll = grid?.title == "All books"
+    val isSeries = grid?.kind == GridKind.Series
+    val isAuthors = grid?.kind == GridKind.Authors
+    val isCollections = grid?.kind == GridKind.Collections
+    val isSearch = current == Route.Search
+    val isStats = current == Route.Stats
+    val isSettings = current == Route.Settings
+    // opening lands on the current page; on a page with no entry (a book's details, say) on Home
+    val onEntry = isHome || isAll || isSeries || isAuthors || isCollections || isSearch || isStats || isSettings
+    fun Modifier.ifHere(selected: Boolean) = if (selected) focusRequester(here) else this
+    LaunchedEffect(Unit) { runCatching { here.requestFocus() } }
+
+    Column(
+        Modifier.width(270.dp).fillMaxHeight().background(SidebarBg)
+            .onPreviewKeyEvent { e ->
+                // keep focus in the sidebar: Right closes it, Left does nothing
+                if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) { close(); true }
+                else e.type == KeyEventType.KeyDown && e.key == Key.DirectionLeft
+            }
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+    ) {
+        if (model.libraries.size > 1) {
+            Item(R.drawable.nav_library, R.drawable.nav_library_acc, model.libraryName, false, chevron = true) { pickingLibrary = !pickingLibrary }
+            if (pickingLibrary) model.libraries.forEach { lib ->
+                Item(null, null, lib.name, false, marker = lib.id == model.libraryId, indent = true) {
+                    model.selectLibrary(lib.id); pickingLibrary = false; close()
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+        }
+        Item(R.drawable.nav_home, R.drawable.nav_home_acc, "Home", isHome, Modifier.ifHere(isHome || !onEntry)) { go(Route.Home) }
+        Item(R.drawable.nav_books, R.drawable.nav_books_acc, "All books", isAll, Modifier.ifHere(isAll)) { go(Route.Grid(GridKind.Books, "All books")) }
+        Item(R.drawable.nav_series, R.drawable.nav_series_acc, "Series", isSeries, Modifier.ifHere(isSeries)) { go(Route.Grid(GridKind.Series, "Series")) }
+        Item(R.drawable.nav_authors, R.drawable.nav_authors_acc, "Authors", isAuthors, Modifier.ifHere(isAuthors)) { go(Route.Grid(GridKind.Authors, "Authors")) }
+        Item(R.drawable.nav_collections, R.drawable.nav_collections_acc, "Collections", isCollections, Modifier.ifHere(isCollections)) { go(Route.Grid(GridKind.Collections, "Collections")) }
+        Item(R.drawable.nav_search, R.drawable.nav_search_acc, "Search", isSearch, Modifier.ifHere(isSearch)) { go(Route.Search) }
+        Spacer(Modifier.height(10.dp))
+        Text(model.client.account?.username.orEmpty(), color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 18.dp, bottom = 2.dp))
+        Item(R.drawable.nav_stats, R.drawable.nav_stats_acc, "Your stats", isStats, Modifier.ifHere(isStats)) { go(Route.Stats) }
+        Item(R.drawable.nav_settings, R.drawable.nav_settings_acc, "Settings", isSettings, Modifier.ifHere(isSettings)) { go(Route.Settings) }
+        Item(R.drawable.nav_switch, R.drawable.nav_switch_acc, "Switch user", false) { model.switchUser() }
+        Item(R.drawable.nav_signout, R.drawable.nav_signout_acc, "Sign out", false) { model.signOut() }
+    }
+}
+
+/** A line icon drawn from two tinted layers: the main strokes and the accent strokes. */
+@Composable
+fun NavIcon(base: Int, accent: Int, main: Color, accentColor: Color, size: Dp = 22.dp) {
+    Box(Modifier.size(size)) {
+        Image(painterResource(base), null, Modifier.fillMaxSize(), colorFilter = ColorFilter.tint(main))
+        Image(painterResource(accent), null, Modifier.fillMaxSize(), colorFilter = ColorFilter.tint(accentColor))
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun Item(
+    icon: Int?, accent: Int?, label: String, selected: Boolean, modifier: Modifier = Modifier,
+    chevron: Boolean = false, marker: Boolean = false, indent: Boolean = false, onClick: () -> Unit,
 ) {
-    NavigationDrawerItem(
-        selected = selected, onClick = onClick,
-        modifier = modifier.height(40.dp),
-        leadingContent = { Text(glyph, fontSize = 16.sp) },
-    ) { Text(label, fontSize = 15.sp, maxLines = 1) }
+    var focused by remember { mutableStateOf(false) }
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth().height(40.dp).onFocusChanged { focused = it.isFocused || it.hasFocus },
+        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(20.dp)),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = Color.Transparent, contentColor = Cream,
+            focusedContainerColor = Gold, focusedContentColor = Night,
+            pressedContainerColor = Gold, pressedContentColor = Night,
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+    ) {
+        val main = if (focused) Night else if (selected) Gold else Cream
+        val acc = if (focused) Night else Gold
+        Row(Modifier.fillMaxSize().padding(start = if (indent) 40.dp else 14.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null && accent != null) {
+                NavIcon(icon, accent, main, acc)
+                Spacer(Modifier.width(14.dp))
+            } else {
+                Box(Modifier.size(8.dp).background(if (marker) (if (focused) Night else Gold) else Color.Transparent, CircleShape))
+                Spacer(Modifier.width(12.dp))
+            }
+            Text(label, color = main, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+            if (chevron) NavIcon(R.drawable.nav_chevron, R.drawable.nav_chevron_acc, main, main, 18.dp)
+        }
+    }
 }
 
 @Composable
