@@ -1,0 +1,73 @@
+#!/bin/sh
+# Retake the README screenshots in docs/screenshots by driving the app in the emulator.
+#
+#   tools/screenshots.sh
+#
+# Builds and installs the debug APK, starts tools/mock-abs.py on the host (and stops it again),
+# resets the app's data, then walks through the screens with key presses. Add a step here whenever
+# a screen is added or changed, and run it before merging a feature that changes the UI.
+# The emulator must be running (tools/emulator.sh start). Nothing here touches a real server.
+set -e
+cd "$(dirname "$0")/.."
+E=tools/emulator.sh
+PKG=io.github.jhuebel.homeshelf
+OUT=docs/screenshots
+ADDR=169.254.1.2:13378   # the host as seen from the emulator container
+
+command -v python3 >/dev/null || { echo "python3 is needed for the fake server" >&2; exit 1; }
+podman container exists homeshelf-emulator || { echo "start the emulator first: tools/emulator.sh start" >&2; exit 1; }
+
+tools/build.sh assembleDebug --console=plain -q
+$E install >/dev/null
+
+python3 -I tools/mock-abs.py >/dev/null 2>&1 &
+MOCK=$!
+trap 'kill $MOCK 2>/dev/null' EXIT INT TERM
+sleep 1
+
+key()  { $E key "$1" >/dev/null; sleep "${2:-0.8}"; }
+shot() { $E shot "$OUT/$1.png"; echo "  $1"; }
+field() { key DPAD_CENTER 0.8; $E text "$1" >/dev/null; sleep 0.5; key ENTER; }   # open a field, type, close
+sign_in() {   # sign_in <user>: the form is empty and its first field is focused
+  field "$ADDR"; key DPAD_DOWN; field "$1"; key DPAD_RIGHT; field pw; key DPAD_DOWN; key DPAD_CENTER 2.5
+}
+launch() { $E adb shell am force-stop $PKG; $E adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4; }
+
+echo "taking screenshots into $OUT"
+$E adb shell pm clear $PKG >/dev/null
+launch
+shot sign-in
+
+sign_in ann
+shot avatar
+key DPAD_RIGHT; key DPAD_RIGHT; key DPAD_CENTER 1.5          # the owl
+key DPAD_CENTER 1.5                                            # Switch user
+key DPAD_DOWN; key DPAD_CENTER 1.5                             # Add user
+sign_in bob
+key DPAD_DOWN 0.4; for i in 1 2 3 4 5 6 7 8; do key DPAD_RIGHT 0.2; done; key DPAD_CENTER 1.5   # a different picture
+shot home
+key DPAD_CENTER 1.5                                            # Switch user
+
+# give the first user a PIN (1234), as Settings will; the app must not be running while its data is edited
+$E adb shell am force-stop $PKG
+$E adb exec-out run-as $PKG cat shared_prefs/accounts.xml > "$OUT/.accounts.xml"
+python3 -I - "$OUT/.accounts.xml" <<'PY'
+import sys, re, json, hashlib, html
+p = sys.argv[1]; x = open(p).read()
+m = re.search(r'(<string name="data">)(.*?)(</string>)', x, re.S)
+d = json.loads(html.unescape(m.group(2)))
+d['accounts'][0].update(pinSalt='s', pinHash=hashlib.sha256(b's:1234').hexdigest())
+open(p, 'w').write(x[:m.start(2)] + html.escape(json.dumps(d), quote=False) + x[m.end(2):])
+PY
+podman exec -i homeshelf-emulator adb shell "run-as $PKG sh -c 'cat > shared_prefs/accounts.xml'" < "$OUT/.accounts.xml"
+rm -f "$OUT/.accounts.xml"
+launch                                                         # opens bob, who has no PIN
+key DPAD_CENTER 1.5                                            # Switch user
+shot users
+key DPAD_CENTER 1.5                                            # ann, who has a PIN
+key 1 0.3; key 2 0.3
+shot pin
+key BACK 1.5
+key MENU 1.5
+shot remove-user
+echo done
