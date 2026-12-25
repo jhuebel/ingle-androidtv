@@ -196,6 +196,12 @@ class AbsClient(
     suspend fun get(path: String): JsonElement? = request("GET", path, null)
     suspend fun post(path: String, body: String): JsonElement? = request("POST", path, body)
     suspend fun delete(path: String): JsonElement? = request("DELETE", path, null)
+    suspend fun send(method: String, path: String, body: String): JsonElement? = request(method, path, body)
+
+    /** Identifies this install to the server's session list. Set by the app; a fixed value in tests. */
+    var deviceId: String = "homeshelf-android"
+    var appVersion: String = "0"
+
 
     /** The access token, for URLs the player fetches itself (covers, audio). */
     fun token(): String = accessToken
