@@ -1,5 +1,7 @@
 package io.github.jhuebel.seilf.ui
 
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
@@ -89,7 +91,7 @@ fun BrandPanel(modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         ShelfLogo(Modifier.fillMaxWidth(0.8f))
         Spacer(Modifier.height(12.dp))
-        Text("Seilf", style = MaterialTheme.typography.displayMedium, color = Cream)
+        Text("Seilf", style = MaterialTheme.typography.displayMedium, color = Cream, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(2.dp))
         Text("Audiobook Player", style = MaterialTheme.typography.titleMedium, color = Gold)
         Spacer(Modifier.height(8.dp))

@@ -16,7 +16,8 @@ NIGHT = (10, 18, 41); GLOW = (32, 62, 112); INK = (6, 12, 30)
 GOLD = (226, 178, 70); CREAM = (244, 239, 224); TEAL = (92, 168, 160); BRICK = (200, 90, 74); WOOD = (180, 140, 60)
 COLOURS = [GOLD, CREAM, TEAL, BRICK]
 BOOKS = [(330, 560, 150), (505, 440, 120), (650, 620, 170), (845, 500, 130), (1000, 380, 160), (1185, 560, 120), (1330, 470, 150), (1505, 590, 125)]
-FONT = "/usr/share/fonts/google-noto/NotoSans-Bold.ttf"
+FONT = "/usr/share/fonts/google-noto/NotoSans-Bold.ttf"        # everything but the name
+NAME_FONT = "/usr/share/fonts/google-noto/NotoSerif-Bold.ttf"   # the name only
 
 
 def line(d, pts, colour, width):
@@ -84,7 +85,7 @@ def main():
     W, H = 320 * S, 180 * S
     ban = background(W, H); paste_logo(ban, W * 0.46, W * 0.28, H * 0.26)
     d = ImageDraw.Draw(ban)
-    f1 = ImageFont.truetype(FONT, int(H * 0.30)); f2 = ImageFont.truetype(FONT, int(H * 0.082))
+    f1 = ImageFont.truetype(NAME_FONT, int(H * 0.30)); f2 = ImageFont.truetype(FONT, int(H * 0.082))
     d.text((W * 0.53, H * 0.27), "Seilf", font=f1, fill=CREAM)
     d.text((W * 0.535, H * 0.62), "Audiobook Player", font=f2, fill=GOLD)
     ban.resize((320, 180), Image.LANCZOS).save(RES / "drawable/banner.png")
