@@ -1,7 +1,7 @@
 # Seilf Audiobook Player for Android TV, Google TV and Fire TV
 
 Unofficial Audiobookshelf player. Kotlin, Compose for TV (`androidx.tv:tv-material`), Media3. The Roku sibling
-lives in `../homeshelf`; its BrightScript is a reference for behaviour only, nothing is shared.
+lives in `../seilf-roku`; its BrightScript is a reference for behaviour only, nothing is shared.
 
 ## Working here
 - Build and test in the container, never on the host: `tools/build.sh testDebugUnitTest assembleDebug`.
