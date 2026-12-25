@@ -16,7 +16,7 @@ NIGHT = (10, 18, 41); GLOW = (32, 62, 112); INK = (6, 12, 30)
 GOLD = (226, 178, 70); CREAM = (244, 239, 224); TEAL = (92, 168, 160); BRICK = (200, 90, 74); WOOD = (180, 140, 60)
 COLOURS = [GOLD, CREAM, TEAL, BRICK]
 BOOKS = [(330, 560, 150), (505, 440, 120), (650, 620, 170), (845, 500, 130), (1000, 380, 160), (1185, 560, 120), (1330, 470, 150), (1505, 590, 125)]
-FONT = "/usr/share/fonts/google-noto/NotoSerif-Bold.ttf"
+FONT = "/usr/share/fonts/google-noto/NotoSans-Bold.ttf"
 
 
 def line(d, pts, colour, width):
