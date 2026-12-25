@@ -1,10 +1,14 @@
-# Homeshelf for Android TV, Google TV and Fire TV
+# Seilf Audiobook Player for Android TV, Google TV and Fire TV
 
 An **unofficial** [Audiobookshelf](https://www.audiobookshelf.org) audiobook player for Android TV,
-Google TV (including Onn streaming devices) and Amazon Fire TV. It is the sibling of the Roku app, Homeshelf, and is
+Google TV (including Onn streaming devices) and Amazon Fire TV. It is the sibling of the Roku app, Seilf, and is
 written from scratch in Kotlin with Compose for TV and Media3.
 
-Status: in progress. Users (sign-in, saved users, optional PINs, pictures) and the home shelves work; browsing, playback, settings and stats are being ported.
+*Seilf* (pronounced like "shelf") is the Irish word for a shelf. The look is drawn from Irish illuminated
+manuscripts: St Patrick's blue, manuscript gold, and a woven knot under the books.
+Seilf is independent: it is not made by, affiliated with, or endorsed by the Audiobookshelf project.
+
+Status: in progress. Users (sign-in, saved users, optional PINs, pictures), the home shelves, browsing, book details and search work; playback, settings and stats are being ported.
 
 ## Screenshots
 | | |
@@ -55,7 +59,7 @@ without a real server. Run it on the host and, from the emulator container, use 
 
 The emulator uses software graphics (`EMU_GPU=off`), which is slow but reliable in a container; the
 other modes crashed it here. Set `EMU_WIPE=1` on `start` to reset the virtual device. The device and its
-adb key live in `~/.cache/homeshelf-androidtv-avd`. The emulator is good for layout, focus and key
+adb key live in `~/.cache/seilf-androidtv-avd`. The emulator is good for layout, focus and key
 handling; test playback and performance on a real device.
 
 ## Keeping the screenshots current
@@ -71,3 +75,8 @@ Git flow, with plain git commands (no `git flow` tool needed).
 - `release/X.Y.Z` starts from `develop`; the version is bumped there, then it is merged into `main` (tagged)
   and back into `develop`.
 - `hotfix/X.Y.Z` starts from `main` for urgent fixes and is merged into both `main` and `develop`.
+
+## Icons
+
+The launcher icon and TV banner are drawn by `tools/make_icons.py` (needs Pillow): `python3 -I tools/make_icons.py`.
+The logo is drawn again in Compose in `ui/Brand.kt`; keep the two in step.

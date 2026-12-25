@@ -11,14 +11,14 @@
 #   tools/emulator.sh stop         shut it down
 #
 # The host is reachable from the emulator at 10.0.2.2 (the emulator's standard name for the host).
-# Needs /dev/kvm. The virtual device is kept in ~/.cache/homeshelf-androidtv-avd.
+# Needs /dev/kvm. The virtual device is kept in ~/.cache/seilf-androidtv-avd.
 set -e
 cd "$(dirname "$0")/.."
-IMAGE=localhost/homeshelf-androidtv-build
-NAME=homeshelf-emulator
-AVD=homeshelf_tv
+IMAGE=localhost/seilf-androidtv-build
+NAME=seilf-emulator
+AVD=seilf_tv
 TV_IMAGE="system-images;android-36;google-tv;x86_64"
-AVD_DIR="$HOME/.cache/homeshelf-androidtv-avd"
+AVD_DIR="$HOME/.cache/seilf-androidtv-avd"
 
 in_box() { podman exec "$NAME" "$@"; }
 
@@ -48,11 +48,11 @@ case "$1" in
     ;;
   install)
     in_box adb install -r app/build/outputs/apk/debug/app-debug.apk
-    in_box adb shell monkey -p io.github.jhuebel.homeshelf -c android.intent.category.LEANBACK_LAUNCHER 1
+    in_box adb shell monkey -p io.github.jhuebel.seilf -c android.intent.category.LEANBACK_LAUNCHER 1
     ;;
   watch) # a window that shows the emulator but ignores your mouse and keyboard (view-only), so nothing can be clicked by accident
     command -v scrcpy >/dev/null || { echo "install scrcpy first (brew install scrcpy)"; exit 1; }
-    exec scrcpy --no-control --no-audio --window-title "Homeshelf emulator (view only)" --max-size 1280 ;;
+    exec scrcpy --no-control --no-audio --window-title "Seilf emulator (view only)" --max-size 1280 ;;
   key)   in_box adb shell input keyevent "KEYCODE_$2" ;;
   text)  in_box adb shell input text "$2" ;;
   shot)  in_box adb exec-out screencap -p > "${2:-screen.png}" ;;
