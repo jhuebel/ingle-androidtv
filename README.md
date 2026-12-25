@@ -6,6 +6,19 @@ written from scratch in Kotlin with Compose for TV and Media3.
 
 Status: early. Users (sign-in, saved users, optional PINs, pictures) work; browsing and playback are next.
 
+## Screenshots
+| | |
+|---|---|
+| ![Sign in](docs/screenshots/sign-in.png) | ![Picture](docs/screenshots/avatar.png) |
+| **Sign in** with a home-network address, an optional remote one, and your Audiobookshelf user name and password | **Your picture**, offered after a user's first sign-in |
+| ![Users](docs/screenshots/users.png) | ![PIN](docs/screenshots/pin.png) |
+| **Who is listening?** with a picture, PIN marker and server for each user | **PIN** entry with an on-screen keypad (or the remote's digit keys) |
+| ![Remove user](docs/screenshots/remove-user.png) | ![Home](docs/screenshots/home.png) |
+| **Remove a user** with Menu (or by holding OK): it only forgets the sign-in on this device | **Home**, a placeholder until the shelves are built |
+
+User names and servers in the screenshots come from a test server (`tools/mock-abs.py`). They are retaken by
+`tools/screenshots.sh`; see [Screenshots](#keeping-the-screenshots-current) below.
+
 ## Build
 No Android tooling is needed on the host, only Podman. `tools/build.sh` builds a container with the JDK,
 Gradle and the Android SDK on first use, then runs Gradle in it.
@@ -37,6 +50,11 @@ The emulator uses software graphics (`EMU_GPU=off`), which is slow but reliable 
 other modes crashed it here. Set `EMU_WIPE=1` on `start` to reset the virtual device. The device and its
 adb key live in `~/.cache/homeshelf-androidtv-avd`. The emulator is good for layout, focus and key
 handling; test playback and performance on a real device.
+
+## Keeping the screenshots current
+`tools/screenshots.sh` rebuilds the app, resets it in the emulator and walks through the screens against the
+fake server, writing `docs/screenshots/*.png`. Run it (and look at the images) whenever a change alters how a screen
+looks, add a step for each new screen, and commit the new images with the change. The emulator must be running.
 
 ## Branching
 Git flow, with plain git commands (no `git flow` tool needed).
