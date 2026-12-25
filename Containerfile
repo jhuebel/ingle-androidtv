@@ -22,4 +22,15 @@ RUN mkdir -p ${ANDROID_HOME}/cmdline-tools \
  && yes | sdkmanager --licenses >/dev/null \
  && sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
+# Emulator and a Google TV image, for testing without a device (see tools/emulator.sh).
+# Kept in its own layers so changing it does not redo the SDK download above.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      libpulse0 libgl1 libnss3 libx11-6 libxcb1 libxdamage1 libxcomposite1 libxrandr2 libxi6 \
+      libxkbfile1 libasound2 libdbus-1-3 libxcursor1 libxfixes3 libxext6 libxrender1 \
+ && rm -rf /var/lib/apt/lists/*
+ARG TV_IMAGE="system-images;android-36;google-tv;x86_64"
+RUN sdkmanager "emulator" "${TV_IMAGE}"
+
+ENV PATH=/opt/android-sdk/emulator:$PATH
+
 WORKDIR /work

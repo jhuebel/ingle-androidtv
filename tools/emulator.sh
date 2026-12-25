@@ -1,0 +1,51 @@
+#!/bin/sh
+# Run a Google TV emulator in the build container, without a window, and drive it with adb.
+#
+#   tools/emulator.sh start        create the virtual device on first use and boot it (in the background)
+#   tools/emulator.sh install      install the debug APK and launch the app
+#   tools/emulator.sh key DPAD_RIGHT   send a key (DPAD_UP/DOWN/LEFT/CENTER, BACK, HOME, MEDIA_PLAY_PAUSE ...)
+#   tools/emulator.sh text 'hello' type text
+#   tools/emulator.sh shot out.png take a screenshot
+#   tools/emulator.sh adb ...      any other adb command
+#   tools/emulator.sh stop         shut it down
+#
+# Needs /dev/kvm. The virtual device is kept in ~/.cache/homeshelf-androidtv-avd.
+set -e
+cd "$(dirname "$0")/.."
+IMAGE=localhost/homeshelf-androidtv-build
+NAME=homeshelf-emulator
+AVD=homeshelf_tv
+TV_IMAGE="system-images;android-36;google-tv;x86_64"
+AVD_DIR="$HOME/.cache/homeshelf-androidtv-avd"
+
+in_box() { podman exec "$NAME" "$@"; }
+
+case "$1" in
+  start)
+    podman image exists "$IMAGE" || podman build -t "$IMAGE" -f Containerfile .
+    if podman container exists "$NAME" && [ "$(podman inspect -f '{{.State.Running}}' "$NAME")" = true ]; then
+      echo "already running"; exit 0
+    fi
+    mkdir -p "$AVD_DIR"
+    podman run -d --rm --name "$NAME" --userns=keep-id --device /dev/kvm --shm-size=2g \
+      -v "$PWD":/work:Z -v "$AVD_DIR":/avd:Z \
+      -e HOME=/tmp -e ANDROID_USER_HOME=/avd/.user -e ANDROID_AVD_HOME=/avd \
+      "$IMAGE" sh -c "
+        [ -d /avd/$AVD.avd ] || echo no | avdmanager create avd -n $AVD -k '$TV_IMAGE' -d tv_1080p
+        exec /opt/android-sdk/emulator/emulator -avd $AVD -no-window -no-audio -no-boot-anim -no-snapshot ${EMU_WIPE:+-wipe-data} -no-metrics -gpu ${EMU_GPU:-off}"
+    echo "started; waiting for boot (first start takes a few minutes)..."
+    in_box adb wait-for-device
+    until [ "$(in_box adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do sleep 3; done
+    echo "booted"
+    ;;
+  install)
+    in_box adb install -r app/build/outputs/apk/debug/app-debug.apk
+    in_box adb shell monkey -p io.github.jhuebel.homeshelf -c android.intent.category.LEANBACK_LAUNCHER 1
+    ;;
+  key)   in_box adb shell input keyevent "KEYCODE_$2" ;;
+  text)  in_box adb shell input text "$2" ;;
+  shot)  in_box adb exec-out screencap -p > "${2:-screen.png}" ;;
+  adb)   shift; in_box adb "$@" ;;
+  stop)  podman stop "$NAME" ;;
+  *) sed -n '2,12p' "$0"; exit 1 ;;
+esac
