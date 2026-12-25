@@ -19,6 +19,22 @@ Fire TV: Settings > My Fire TV > About, press the device name 7 times), then tur
 
 The app needs Android 8 (API 26) or newer and uses no Google services, so it runs on Fire TV as well.
 
+## Test without a device
+The build container also holds the Android emulator and a Google TV image (Android 16, 1080p). It runs
+without a window, so it needs only `/dev/kvm`; you drive it with keys and look at screenshots.
+
+    tools/emulator.sh start            # first start creates the virtual device and takes a few minutes
+    tools/emulator.sh install          # install the debug APK and launch it
+    tools/emulator.sh key DPAD_RIGHT   # DPAD_UP/DOWN/LEFT/CENTER, BACK, HOME, MEDIA_PLAY_PAUSE ...
+    tools/emulator.sh text 'hello'
+    tools/emulator.sh shot out.png
+    tools/emulator.sh stop
+
+The emulator uses software graphics (`EMU_GPU=off`), which is slow but reliable in a container; the
+other modes crashed it here. Set `EMU_WIPE=1` on `start` to reset the virtual device. The device and its
+adb key live in `~/.cache/homeshelf-androidtv-avd`. The emulator is good for layout, focus and key
+handling; test playback and performance on a real device.
+
 ## Branching
 Git flow, with plain git commands (no `git flow` tool needed).
 - `main` holds released code only, tagged `vX.Y.Z`. Nothing is committed to it directly.
