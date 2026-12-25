@@ -72,7 +72,9 @@ fun MainScaffold(model: AppViewModel) {
             } else false
         },
     ) {
-        Box(Modifier.fillMaxSize().focusGroup()) { RouteContent(model) }
+        // the screen sits beside a slim rail of icons, a hint that the sidebar is there
+        Box(Modifier.fillMaxSize().padding(start = RailWidth).focusGroup()) { RouteContent(model) }
+        Box(Modifier.align(Alignment.CenterStart)) { Sidebar(model, rail = true) {} }
         AnimatedVisibility(open, enter = fadeIn(tween(160)), exit = fadeOut(tween(120))) {
             Box(Modifier.fillMaxSize().background(Color(0x8C05090F)))
         }
@@ -80,13 +82,13 @@ fun MainScaffold(model: AppViewModel) {
             open,
             enter = slideInHorizontally(tween(180)) { -it },
             exit = slideOutHorizontally(tween(140)) { -it },
-        ) { Sidebar(model) { open = false } }
+        ) { Sidebar(model, rail = false) { open = false } }
     }
 }
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun Sidebar(model: AppViewModel, close: () -> Unit) {
+private fun Sidebar(model: AppViewModel, rail: Boolean, close: () -> Unit) {
     var pickingLibrary by remember { mutableStateOf(false) }
     val here = remember { FocusRequester() }
     fun go(route: Route) { model.goTo(route); close() }
@@ -102,14 +104,16 @@ private fun Sidebar(model: AppViewModel, close: () -> Unit) {
     val isSettings = current == Route.Settings
     // opening lands on the current page; on a page with no entry (a book's details, say) on Home
     val onEntry = isHome || isAll || isSeries || isAuthors || isCollections || isSearch || isStats || isSettings
-    fun Modifier.ifHere(selected: Boolean) = if (selected) focusRequester(here) else this
-    LaunchedEffect(Unit) { runCatching { here.requestFocus() } }
+    fun Modifier.ifHere(selected: Boolean) = if (selected && !rail) focusRequester(here) else this
+    if (!rail) LaunchedEffect(Unit) { runCatching { here.requestFocus() } }
 
+    CompositionLocalProvider(LocalRail provides rail) {
     Column(
-        Modifier.width(270.dp).fillMaxHeight().background(SidebarBg)
+        Modifier.width(if (rail) RailWidth else 270.dp).fillMaxHeight().background(SidebarBg)
             .onPreviewKeyEvent { e ->
                 // keep focus in the sidebar: Right closes it, Left does nothing
-                if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) { close(); true }
+                if (rail) false
+                else if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) { close(); true }
                 else e.type == KeyEventType.KeyDown && e.key == Key.DirectionLeft
             }
             .verticalScroll(rememberScrollState())
@@ -132,13 +136,19 @@ private fun Sidebar(model: AppViewModel, close: () -> Unit) {
         Item(R.drawable.nav_collections, R.drawable.nav_collections_acc, "Collections", isCollections, Modifier.ifHere(isCollections)) { go(Route.Grid(GridKind.Collections, "Collections")) }
         Item(R.drawable.nav_search, R.drawable.nav_search_acc, "Search", isSearch, Modifier.ifHere(isSearch)) { go(Route.Search) }
         Spacer(Modifier.height(10.dp))
-        Text(model.client.account?.username.orEmpty(), color = Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 18.dp, bottom = 2.dp))
+        // kept (but invisible) in the rail so the icons line up with the open sidebar
+        Text(model.client.account?.username.orEmpty().ifEmpty { " " }, color = if (rail) Color.Transparent else Muted, fontSize = 12.sp, modifier = Modifier.padding(start = 18.dp, bottom = 2.dp))
         Item(R.drawable.nav_stats, R.drawable.nav_stats_acc, "Your stats", isStats, Modifier.ifHere(isStats)) { go(Route.Stats) }
         Item(R.drawable.nav_settings, R.drawable.nav_settings_acc, "Settings", isSettings, Modifier.ifHere(isSettings)) { go(Route.Settings) }
         Item(R.drawable.nav_switch, R.drawable.nav_switch_acc, "Switch user", false) { model.switchUser() }
         Item(R.drawable.nav_signout, R.drawable.nav_signout_acc, "Sign out", false) { model.signOut() }
     }
+    }
 }
+
+private val RailWidth = 72.dp
+/** True while the sidebar is drawn as the slim icon rail: icons only, nothing focusable. */
+private val LocalRail = compositionLocalOf { false }
 
 /** A line icon drawn from two tinted layers: the main strokes and the accent strokes. */
 @Composable
@@ -156,6 +166,15 @@ private fun Item(
     chevron: Boolean = false, marker: Boolean = false, indent: Boolean = false, onClick: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
+    if (LocalRail.current) {
+        Box(Modifier.fillMaxWidth().height(40.dp), Alignment.Center) {
+            if (icon != null && accent != null) {
+                val dim = if (selected) Gold else Cream.copy(alpha = 0.7f)
+                NavIcon(icon, accent, dim, Gold.copy(alpha = if (selected) 1f else 0.7f))
+            }
+        }
+        return
+    }
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().height(40.dp).onFocusChanged { focused = it.isFocused || it.hasFocus },
