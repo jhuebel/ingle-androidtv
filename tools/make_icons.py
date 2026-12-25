@@ -1,5 +1,5 @@
 #!/usr/bin/env python3 -I
-"""Draw the launcher icon and the TV banner: the shelf of books on a woven knot, in St Patrick's blue and gold.
+"""Draw the launcher icon and the TV banner: leather-bound books on a walnut shelf above a small trefoil knot, on St Patrick's blue.
 
   python3 -I tools/make_icons.py        writes app/src/main/res/mipmap-xxhdpi/ic_launcher.png (144x144)
                                         and app/src/main/res/drawable/banner.png (320x180)
@@ -13,11 +13,16 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "app/src/main/res"
 NIGHT = (10, 18, 41); GLOW = (32, 62, 112); INK = (6, 12, 30)
-GOLD = (226, 178, 70); CREAM = (244, 239, 224); TEAL = (92, 168, 160); BRICK = (200, 90, 74); WOOD = (180, 140, 60)
-COLOURS = [GOLD, CREAM, TEAL, BRICK]
+GOLD = (226, 178, 70); CREAM = (244, 239, 224); WALNUT = (91, 58, 30)
+# leather: oxblood, chestnut, tan, forest green; the spine bands are gilt
+LEATHER = [(124, 43, 48), (138, 90, 46), (185, 138, 82), (47, 94, 72)]
 BOOKS = [(330, 560, 150), (505, 440, 120), (650, 620, 170), (845, 500, 130), (1000, 380, 160), (1185, 560, 120), (1330, 470, 150), (1505, 590, 125)]
 FONT = "/usr/share/fonts/google-noto/NotoSans-Bold.ttf"        # everything but the name
 NAME_FONT = "/usr/share/fonts/google-noto/NotoSerif-Bold.ttf"   # the name only
+
+
+def lighten(c, f): return tuple(min(255, int(v + (255 - v) * f)) for v in c)
+def darken(c, f): return tuple(int(v * (1 - f)) for v in c)
 
 
 def line(d, pts, colour, width):
@@ -26,41 +31,39 @@ def line(d, pts, colour, width):
     for x, y in (pts[0], pts[-1]): d.ellipse((x - r, y - r, x + r, y + r), fill=colour)
 
 
-def plait(d, x0, x1, cy, amp, period, width):
-    def strand(sign, a=x0, b=x1):
-        n = int(a); pts = []
-        while n <= b:
-            pts.append((n, cy + sign * amp * math.sin(2 * math.pi * (n - x0) / period))); n += 2
-        return pts
-    for pts, c in ((strand(-1), CREAM), (strand(1), GOLD)):
-        line(d, pts, INK, width * 1.5); line(d, pts, c, width)
-    k = 0; x = x0 + period / 2
-    while x < x1 - 4:
-        if k % 2 == 0:
-            seg = strand(-1, x - width * .9, x + width * .9)
-            line(d, seg, INK, width * 1.5); line(d, seg, CREAM, width)
-        k += 1; x += period / 2
+def knot_band(d, x0, x1, cy, R, w):
+    """Two thin gold lines with a small cream trefoil knot between them, under the shelf."""
+    mid = (x0 + x1) / 2; gap = R * 2.0
+    for xa, xb in ((x0 + 20, mid - gap), (mid + gap, x1 - 20)):
+        line(d, [(xa, cy), (xb, cy)], INK, w * .8 * 1.55); line(d, [(xa, cy), (xb, cy)], GOLD, w * .8)
+    pts = [(mid + R * 1.15 * (math.sin(t) + 2 * math.sin(2 * t)) / 3, cy - R * 1.15 * (math.cos(t) - 2 * math.cos(2 * t)) / 3)
+           for t in (i * 2 * math.pi / 200 for i in range(201))]
+    line(d, pts, INK, w * 1.55); line(d, pts, CREAM, w)
 
 
-def logo(size_w):
-    """The books and the woven shelf, on a transparent square-ish canvas size_w wide."""
-    S = 4; W = int(size_w * S); k = W / 1660
+def logo(width):
+    """Leather-bound books on a walnut shelf above a small trefoil knot between two gold lines, on a transparent canvas `width` wide (aspect 1660:800)."""
+    S = 4; W = int(width * S); k = W / 1660
     im = Image.new("RGBA", (W, int(800 * k)), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     def at(x, y): return ((x + 100 - 250) * k, (y - 370) * k)
     base = 1010
     for i, (x, top, w) in enumerate(BOOKS):
-        x0, y0 = at(x, top); x1, y1 = at(x + w, base)
+        c = LEATHER[i % 4]; x0, y0 = at(x, top); x1, y1 = at(x + w, base)
         d.rounded_rectangle((x0 - 4 * k, y0 - 4 * k, x1 + 4 * k, y1 + 4 * k), 20 * k, fill=INK)
-        d.rounded_rectangle((x0, y0, x1, y1), 16 * k, fill=COLOURS[i % 4])
-        sx0, sy0 = at(x + w * .18, top + 70); sx1, sy1 = at(x + w * .82, top + 100)
-        d.rounded_rectangle((sx0, sy0, sx1, sy1), 12 * k, fill=INK)
-        cx, cy = at(x + w / 2, base - 66); r = 14 * k
-        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=COLOURS[(i + 1) % 4])
+        d.rounded_rectangle((x0, y0, x1, y1), 16 * k, fill=c)
+        sx0, _ = at(x + w * .08, 0); sx1, _ = at(x + w * .26, 0)          # a soft sheen down the left side
+        d.rounded_rectangle((sx0, y0 + 12 * k, sx1, y1 - 12 * k), 10 * k, fill=lighten(c, .12))
+        gx0, _ = at(x + w * .12, 0); gx1, _ = at(x + w * .88, 0)
+        for dy in (46, 72): d.rectangle((gx0, at(0, top + dy)[1], gx1, at(0, top + dy + 11)[1]), fill=GOLD)   # gilt bands
+        for dy in (118, 92): d.rectangle((gx0, at(0, base - dy)[1], gx1, at(0, base - dy + 11)[1]), fill=GOLD)
+        fx0, fy0 = at(x + w * .14, top + 100); fx1, fy1 = at(x + w * .86, base - 140)                          # a panel pressed into the leather
+        d.rounded_rectangle((fx0, fy0, fx1, fy1), 6 * k, outline=darken(c, .38), width=int(5 * k))
     sy = (base - 370) * k
     d.rounded_rectangle((0, sy - 3 * k, 1660 * k, sy + 39 * k), 21 * k, fill=INK)
-    d.rounded_rectangle((3 * k, sy, 1657 * k, sy + 36 * k), 18 * k, fill=WOOD)
-    plait(d, 20 * k, 1640 * k, (base + 110 - 370) * k, 30 * k, 120 * k, 20 * k)
-    return im
+    d.rounded_rectangle((3 * k, sy, 1657 * k, sy + 36 * k), 18 * k, fill=WALNUT)
+    d.rectangle((26 * k, sy + 6 * k, 1634 * k, sy + 11 * k), fill=lighten(WALNUT, .18))
+    knot_band(d, 20 * k, 1640 * k, (base + 110 - 370) * k, 36 * k, 10 * k)
+    return im.resize((int(width), int(width * 800 / 1660)), Image.LANCZOS)
 
 
 def background(w, h):
