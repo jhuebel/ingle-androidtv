@@ -13,8 +13,18 @@ data class Account(
     val refreshToken: String,
     val libraryId: String = "",
     val avatar: Int = 0,
+    val pinSalt: String = "",
+    val pinHash: String = "",
+    val pinFails: Int = 0,
+    val pinLockUntil: Long = 0,
 ) {
+    /** The chosen picture, or one picked from the name so different users start different. */
+    val avatarNumber: Int
+        get() = if (avatar in 1..AVATAR_COUNT) avatar else username.sumOf { it.code } % AVATAR_COUNT + 1
+
     companion object {
+        const val AVATAR_COUNT = 30
+
         fun makeId(userId: String, localUrl: String, remoteUrl: String) =
             userId + "@" + remoteUrl.ifEmpty { localUrl }
     }

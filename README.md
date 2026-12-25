@@ -4,7 +4,7 @@ An **unofficial** [Audiobookshelf](https://www.audiobookshelf.org) audiobook pla
 Google TV (including Onn streaming devices) and Amazon Fire TV. It is the sibling of the Roku app, Homeshelf, and is
 written from scratch in Kotlin with Compose for TV and Media3.
 
-Status: early. Sign-in works; browsing and playback are next.
+Status: early. Users (sign-in, saved users, optional PINs, pictures) work; browsing and playback are next.
 
 ## Build
 No Android tooling is needed on the host, only Podman. `tools/build.sh` builds a container with the JDK,
@@ -29,6 +29,9 @@ without a window, so it needs only `/dev/kvm`; you drive it with keys and look a
     tools/emulator.sh text 'hello'
     tools/emulator.sh shot out.png
     tools/emulator.sh stop
+
+`tools/mock-abs.py` is a tiny fake Audiobookshelf (users `ann` and `bob`, password `pw`) for trying the screens
+without a real server. Run it on the host and, from the emulator container, use `169.254.1.2:13378` as the address.
 
 The emulator uses software graphics (`EMU_GPU=off`), which is slow but reliable in a container; the
 other modes crashed it here. Set `EMU_WIPE=1` on `start` to reset the virtual device. The device and its

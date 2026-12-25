@@ -1,88 +1,56 @@
 package io.github.jhuebel.homeshelf.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Button
-import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import io.github.jhuebel.homeshelf.data.AbsClient
-import io.github.jhuebel.homeshelf.data.ApiError
+import io.github.jhuebel.homeshelf.AppViewModel
+import io.github.jhuebel.homeshelf.Screen
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalTvMaterial3Api::class)
+/** Add a user. An expired user comes back here with their addresses and name filled in. */
 @Composable
-fun SignInScreen(client: AbsClient) {
-    var local by remember { mutableStateOf("") }
-    var remote by remember { mutableStateOf("") }
-    var user by remember { mutableStateOf("") }
+fun SignInScreen(
+    screen: Screen.SignIn,
+    onSignIn: suspend (local: String, remote: String, user: String, password: String) -> String?,
+) {
+    val prefill = screen.prefill
+    var local by remember { mutableStateOf(prefill?.localUrl.orEmpty()) }
+    var remote by remember { mutableStateOf(prefill?.remoteUrl.orEmpty()) }
+    var user by remember { mutableStateOf(prefill?.username.orEmpty()) }
     var password by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf(screen.notice) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     Column(
-        Modifier.fillMaxSize().padding(64.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        Modifier.fillMaxSize().padding(horizontal = 64.dp, vertical = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
     ) {
         Text("Homeshelf", style = MaterialTheme.typography.displaySmall, color = Amber)
-        Text("Sign in to your Audiobookshelf server")
-        Field("Home-network address", local, { local = it }, KeyboardType.Uri)
-        Field("Remote address (optional)", remote, { remote = it }, KeyboardType.Uri)
-        Field("User name", user, { user = it })
-        Field("Password", password, { password = it }, KeyboardType.Password, PasswordVisualTransformation())
-        Button(
-            enabled = !busy,
-            onClick = {
+        Text("Sign in to your Audiobookshelf server", color = Muted)
+        val cell = Modifier.weight(1f)
+        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            TvTextField("Home-network address", local, { local = it }, cell, KeyboardType.Uri, autoFocus = true)
+            TvTextField("Remote address (optional)", remote, { remote = it }, cell, KeyboardType.Uri)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            TvTextField("User name", user, { user = it }, cell)
+            TvTextField("Password", password, { password = it }, cell, KeyboardType.Password, password = true)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            TvButton(if (busy) "Signing in…" else "Sign in", enabled = !busy, onClick = {
                 busy = true; message = ""
                 scope.launch {
-                    message = try {
-                        client.signIn(local, remote, user.trim(), password)
-                        "Signed in as ${client.account?.username}"
-                    } catch (e: ApiError) { describe(e) }
+                    message = onSignIn(local, remote, user.trim(), password).orEmpty()
                     busy = false
                 }
-            },
-        ) { Text(if (busy) "Signing in…" else "Sign in") }
-        if (message.isNotEmpty()) Text(message)
-    }
-}
-
-private fun describe(e: ApiError) = when (e) {
-    ApiError.NoAddress -> "Enter a server address."
-    ApiError.Unreachable -> "Could not reach the server."
-    ApiError.NotAudiobookshelf -> "That address is not an Audiobookshelf server."
-    ApiError.ServerTooOld -> "Audiobookshelf ${AbsClient.MIN_SERVER} or newer is needed."
-    ApiError.BadCredentials -> "Wrong user name or password."
-    ApiError.RateLimited -> "Too many attempts. Try again later."
-    else -> "Something went wrong (${e.message})."
-}
-
-@Composable
-private fun Field(
-    label: String, value: String, onChange: (String) -> Unit,
-    type: KeyboardType = KeyboardType.Text, transform: VisualTransformation = VisualTransformation.None,
-) {
-    Column {
-        Text(label)
-        BasicTextField(
-            value = value, onValueChange = onChange, singleLine = true,
-            visualTransformation = transform,
-            keyboardOptions = KeyboardOptions(keyboardType = type),
-            textStyle = TextStyle(color = androidx.compose.ui.graphics.Color.White),
-            cursorBrush = SolidColor(Amber),
-            modifier = Modifier.fillMaxWidth(0.5f).background(androidx.compose.ui.graphics.Color(0xFF1E1A14)).padding(12.dp),
-        )
+            })
+            if (message.isNotEmpty()) Text(message, color = Amber)
+        }
     }
 }
