@@ -4,7 +4,7 @@ An **unofficial** [Audiobookshelf](https://www.audiobookshelf.org) audiobook pla
 Google TV (including Onn streaming devices) and Amazon Fire TV. It is the sibling of the Roku app, Homeshelf, and is
 written from scratch in Kotlin with Compose for TV and Media3.
 
-Status: early. Users (sign-in, saved users, optional PINs, pictures) work; browsing and playback are next.
+Status: in progress. Users (sign-in, saved users, optional PINs, pictures) and the home shelves work; browsing, playback, settings and stats are being ported.
 
 ## Screenshots
 | | |
@@ -14,7 +14,9 @@ Status: early. Users (sign-in, saved users, optional PINs, pictures) work; brows
 | ![Users](docs/screenshots/users.png) | ![PIN](docs/screenshots/pin.png) |
 | **Who is listening?** with a picture, PIN marker and server for each user | **PIN** entry with an on-screen keypad (or the remote's digit keys) |
 | ![Remove user](docs/screenshots/remove-user.png) | ![Home](docs/screenshots/home.png) |
-| **Remove a user** with Menu (or by holding OK): it only forgets the sign-in on this device | **Home**, a placeholder until the shelves are built |
+| **Remove a user** with Menu (or by holding OK): it only forgets the sign-in on this device | **Home**: details of the highlighted book above your shelves, with its cover |
+| ![Sidebar](docs/screenshots/sidebar.png) | |
+| **Sidebar** (press Left): your library, browsing, stats, settings and account | |
 
 User names and servers in the screenshots come from a test server (`tools/mock-abs.py`). They are retaken by
 `tools/screenshots.sh`; see [Screenshots](#keeping-the-screenshots-current) below.

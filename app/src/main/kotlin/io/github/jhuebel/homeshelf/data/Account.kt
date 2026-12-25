@@ -17,6 +17,9 @@ data class Account(
     val pinHash: String = "",
     val pinFails: Int = 0,
     val pinLockUntil: Long = 0,
+    /** "grid" or "list", and 4, 5 or 6 columns: how the library is laid out for this user. */
+    val libraryView: String = "grid",
+    val gridColumns: Int = 6,
 ) {
     /** The chosen picture, or one picked from the name so different users start different. */
     val avatarNumber: Int

@@ -7,7 +7,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.jhuebel.homeshelf.data.*
+import io.github.jhuebel.homeshelf.ui.Route
 import io.github.jhuebel.homeshelf.ui.describe
+import androidx.compose.runtime.mutableStateListOf
 import kotlinx.coroutines.launch
 
 /** Where the app is. Each screen holds only what it needs to show. */
@@ -18,7 +20,8 @@ sealed interface Screen {
     class Users(val notice: String = "") : Screen
     class Pin(val user: Account) : Screen
     object Avatar : Screen
-    object Home : Screen
+    /** Signed in: the sidebar and whichever [Route] is on top of the back stack. */
+    object Main : Screen
 }
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
@@ -36,12 +39,60 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 Restore.NoAccount -> Screen.SignIn()
                 Restore.ChooseUser -> Screen.Users()
                 is Restore.Locked -> Screen.Pin(r.account)
-                is Restore.Opened -> Screen.Home
+                is Restore.Opened -> { enterMain(); Screen.Main }
             }
         } catch (e: ApiError) {
             Screen.Users(describe(e))
         }
     }
+
+    // ---- signed in
+
+    val api = LibraryApi(client)
+    val stack = mutableStateListOf<Route>()
+    var libraries by mutableStateOf<List<Library>>(emptyList())
+        private set
+    var libraryId by mutableStateOf("")
+        private set
+    var marks by mutableStateOf<Map<String, Books.Mark>>(emptyMap())
+        private set
+    var loadError by mutableStateOf("")
+        private set
+
+    val route: Route get() = stack.lastOrNull() ?: Route.Home
+    val libraryName get() = libraries.firstOrNull { it.id == libraryId }?.name.orEmpty()
+
+    private fun enterMain() {
+        stack.clear(); stack.add(Route.Home)
+        libraries = emptyList(); libraryId = ""; marks = emptyMap(); loadError = ""
+        screen = Screen.Main
+        viewModelScope.launch { loadLibraries() }
+    }
+
+    private suspend fun loadLibraries() {
+        try {
+            libraries = api.libraries()
+            val saved = client.account?.libraryId.orEmpty()
+            libraryId = (libraries.firstOrNull { it.id == saved } ?: libraries.firstOrNull())?.id.orEmpty()
+            loadError = if (libraries.isEmpty()) "No book library is available to this user." else ""
+            refreshMarks()
+        } catch (e: ApiError) { loadError = describe(e) }
+    }
+
+    fun selectLibrary(id: String) {
+        if (id == libraryId) return
+        libraryId = id
+        viewModelScope.launch { runCatching { client.updateAccount { it.copy(libraryId = id) } } }
+        stack.clear(); stack.add(Route.Home)
+    }
+
+    /** How far through each book the user is, for the marks on covers. Failing quietly is fine: covers just show no mark. */
+    fun refreshMarks() { viewModelScope.launch { runCatching { api.marks() }.onSuccess { marks = it } } }
+
+    fun open(route: Route) { stack.add(route) }
+    fun back(): Boolean { if (stack.size > 1) { stack.removeAt(stack.lastIndex); return true }; return false }
+    /** Go to a top-level place from the sidebar, replacing what was open. */
+    fun goTo(route: Route) { stack.clear(); stack.add(Route.Home); if (route != Route.Home) stack.add(route) }
 
     fun users() = client.listUsers()
 
@@ -53,7 +104,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (user.hasPin) { screen = Screen.Pin(user.account); return }
         viewModelScope.launch {
             busy = true
-            try { client.activate(user.account.id, ""); screen = Screen.Home }
+            try { client.activate(user.account.id, ""); enterMain() }
             catch (e: ApiError) { fail(user.account, e) }
             busy = false
         }
@@ -61,7 +112,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Returns null when the PIN was right, otherwise what to tell the user. */
     suspend fun submitPin(user: Account, pin: String): String? = try {
-        client.activate(user.id, pin); screen = Screen.Home; null
+        client.activate(user.id, pin); enterMain(); null
     } catch (e: ApiError.Expired) { fail(user, e); null }
     catch (e: ApiError) { describe(e) }
 
@@ -73,14 +124,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun signIn(local: String, remote: String, user: String, password: String): String? = try {
         val known = client.listUsers().map { it.account.id }.toSet()
         val account = client.signIn(local, remote, user, password)
-        screen = if (account.id in known) Screen.Home else Screen.Avatar
+        if (account.id in known) enterMain() else screen = Screen.Avatar
         null
     } catch (e: ApiError) { describe(e) }
 
     fun chooseAvatar(number: Int?) {
         viewModelScope.launch {
             if (number != null) runCatching { client.setAvatar(number) }
-            screen = Screen.Home
+            enterMain()
         }
     }
 

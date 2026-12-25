@@ -165,6 +165,12 @@ class AbsClient(
         saveAccount(store.load().accounts.first { it.id == current.id }.copy(avatar = number))
     }
 
+    /** Change something about the current user (library choice, settings) and save it. */
+    suspend fun updateAccount(change: (Account) -> Account) = lock.withLock {
+        val current = account ?: throw ApiError.NoAccount
+        saveAccount(change(store.load().accounts.first { it.id == current.id }))
+    }
+
     /** Forget a saved user. Nothing is deleted on the server, and the session of anyone but the current user is left to expire. */
     suspend fun removeUser(id: String) = lock.withLock {
         val saved = store.load().accounts.firstOrNull { it.id == id } ?: return@withLock
