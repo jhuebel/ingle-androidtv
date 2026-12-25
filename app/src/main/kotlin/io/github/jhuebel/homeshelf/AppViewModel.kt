@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.jhuebel.homeshelf.data.*
+import io.github.jhuebel.homeshelf.ui.GridKind
 import io.github.jhuebel.homeshelf.ui.Route
 import io.github.jhuebel.homeshelf.ui.describe
 import androidx.compose.runtime.mutableStateListOf
@@ -65,6 +66,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun enterMain() {
         stack.clear(); stack.add(Route.Home)
         libraries = emptyList(); libraryId = ""; marks = emptyMap(); loadError = ""
+        client.account?.let { libraryView = it.libraryView; gridColumns = it.gridColumns }
         screen = Screen.Main
         viewModelScope.launch { loadLibraries() }
     }
@@ -88,6 +90,41 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** How far through each book the user is, for the marks on covers. Failing quietly is fine: covers just show no mark. */
     fun refreshMarks() { viewModelScope.launch { runCatching { api.marks() }.onSuccess { marks = it } } }
+
+    /** How the library is laid out for the current user; changed in Settings. */
+    var libraryView by mutableStateOf("grid")
+        private set
+    var gridColumns by mutableStateOf(6)
+        private set
+
+    fun setLibraryView(view: String, columns: Int) {
+        libraryView = view; gridColumns = columns
+        viewModelScope.launch { runCatching { client.updateAccount { it.copy(libraryView = view, gridColumns = columns) } } }
+    }
+
+    /** A short message shown over the current screen, such as a failed request. */
+    var toast by mutableStateOf("")
+        private set
+    fun showToast(text: String) { toast = text; viewModelScope.launch { kotlinx.coroutines.delay(4000); if (toast == text) toast = "" } }
+
+    /** Run a server request, telling the user in plain words if it fails. */
+    fun <T> attempt(block: suspend () -> T, then: (T) -> Unit = {}) {
+        viewModelScope.launch { try { then(block()) } catch (e: ApiError) { showToast(describe(e)) } }
+    }
+
+    /** Do what a book option says. Playing is handled by [play]. */
+    fun perform(bookId: String, action: Books.Action, refresh: () -> Unit = {}) {
+        when (action) {
+            is Books.Action.Play -> play(bookId, action.from)
+            is Books.Action.GoSeries -> open(Route.Grid(GridKind.Books, action.name, "sequence", Books.filterValue("series", action.id), seriesName = action.name))
+            is Books.Action.GoAuthor -> open(Route.Grid(GridKind.Books, action.name, filter = Books.filterValue("authors", action.id)))
+            is Books.Action.MarkFinished -> attempt({ api.toggleFinished(bookId) }) { refreshMarks(); refresh() }
+            is Books.Action.MarkNotStarted -> attempt({ api.markNotStarted(bookId) }) { refreshMarks(); refresh() }
+        }
+    }
+
+    /** Start (or resume) a book. [from] is null to continue where the server left off. */
+    fun play(bookId: String, from: Double?) { showToast("Playback is not built yet") }
 
     fun open(route: Route) { stack.add(route) }
     fun back(): Boolean { if (stack.size > 1) { stack.removeAt(stack.lastIndex); return true }; return false }

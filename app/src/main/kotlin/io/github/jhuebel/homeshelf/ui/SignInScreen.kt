@@ -27,12 +27,13 @@ fun SignInScreen(
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
+    Row(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 32.dp), horizontalArrangement = Arrangement.spacedBy(40.dp)) {
+    BrandPanel(Modifier.weight(0.8f).fillMaxHeight())
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 64.dp, vertical = 32.dp),
+        Modifier.weight(1.5f).fillMaxHeight(),
         verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
     ) {
-        Text("Homeshelf", style = MaterialTheme.typography.displaySmall, color = Amber)
-        Text("Sign in to your Audiobookshelf server", color = Muted)
+        Text("Sign in to your Audiobookshelf server", style = MaterialTheme.typography.titleLarge)
         val cell = Modifier.weight(1f)
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             TvTextField("Home-network address", local, { local = it }, cell, KeyboardType.Uri, autoFocus = true)
@@ -52,5 +53,6 @@ fun SignInScreen(
             })
             if (message.isNotEmpty()) Text(message, color = Amber)
         }
+    }
     }
 }

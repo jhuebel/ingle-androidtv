@@ -81,6 +81,9 @@ private fun NavigationDrawerScope.Item(
 fun RouteContent(model: AppViewModel) {
     when (val route = model.route) {
         Route.Home -> HomeScreen(model)
+        is Route.Grid -> GridScreen(model, route)
+        is Route.Detail -> DetailScreen(model, route.itemId)
+        Route.Search -> SearchScreen(model)
         else -> Box(Modifier.fillMaxSize(), Alignment.Center) { Text("Coming soon: ${route::class.simpleName}", color = Muted) }
     }
 }
