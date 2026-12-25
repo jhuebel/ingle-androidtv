@@ -9,6 +9,7 @@
 #   tools/emulator.sh adb ...      any other adb command
 #   tools/emulator.sh stop         shut it down
 #
+# The host is reachable from the emulator at 169.254.1.2 (a private address that identifies nothing).
 # Needs /dev/kvm. The virtual device is kept in ~/.cache/homeshelf-androidtv-avd.
 set -e
 cd "$(dirname "$0")/.."
@@ -26,16 +27,22 @@ case "$1" in
     if podman container exists "$NAME" && [ "$(podman inspect -f '{{.State.Running}}' "$NAME")" = true ]; then
       echo "already running"; exit 0
     fi
-    mkdir -p "$AVD_DIR"
+    mkdir -p "$AVD_DIR/home"   # a persistent HOME keeps the adb key, which the virtual device remembers
     podman run -d --rm --name "$NAME" --userns=keep-id --device /dev/kvm --shm-size=2g \
       -v "$PWD":/work:z -v "$AVD_DIR":/avd:Z \
-      -e HOME=/tmp -e ANDROID_USER_HOME=/avd/.user -e ANDROID_AVD_HOME=/avd \
+      -e HOME=/avd/home -e ANDROID_USER_HOME=/avd/home/.android -e ANDROID_AVD_HOME=/avd \
       "$IMAGE" sh -c "
         [ -d /avd/$AVD.avd ] || echo no | avdmanager create avd -n $AVD -k '$TV_IMAGE' -d tv_1080p
         exec /opt/android-sdk/emulator/emulator -avd $AVD -no-window -no-audio -no-boot-anim -no-snapshot ${EMU_WIPE:+-wipe-data} -no-metrics -gpu ${EMU_GPU:-off}"
     echo "started; waiting for boot (first start takes a few minutes)..."
-    in_box adb wait-for-device
-    until [ "$(in_box adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do sleep 3; done
+    # the adb server can start before the emulator has made its key and then keeps reporting the device as
+    # unauthorized, so restart the server when that happens
+    until [ "$(in_box adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+      case "$(in_box adb get-state 2>&1)" in
+        *unauthorized*) in_box adb kill-server >/dev/null 2>&1; in_box adb start-server >/dev/null 2>&1 ;;
+      esac
+      sleep 5
+    done
     echo "booted"
     ;;
   install)

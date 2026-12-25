@@ -12,7 +12,8 @@ cd "$(dirname "$0")/.."
 E=tools/emulator.sh
 PKG=io.github.jhuebel.homeshelf
 OUT=docs/screenshots
-ADDR=169.254.1.2:13378   # the host as seen from the emulator container
+ADDR=169.254.1.2:13378   # the fake server on the host as the emulator sees it; a private address that identifies nothing
+LOGIN="$HOME/.config/homeshelf-test-login"
 
 command -v python3 >/dev/null || { echo "python3 is needed for the fake server" >&2; exit 1; }
 podman container exists homeshelf-emulator || { echo "start the emulator first: tools/emulator.sh start" >&2; exit 1; }
@@ -20,7 +21,10 @@ podman container exists homeshelf-emulator || { echo "start the emulator first: 
 tools/build.sh assembleDebug --console=plain -q
 $E install >/dev/null
 
-python3 -I tools/mock-abs.py >/dev/null 2>&1 &
+# with the test login, library screens show real public-domain books and covers; the user and host names
+# are replaced by tools/mock-abs.py, so only made-up names appear in the images
+UPSTREAM=""; [ -r "$LOGIN" ] && UPSTREAM="--upstream $LOGIN"
+python3 -I tools/mock-abs.py $UPSTREAM >/dev/null 2>&1 &
 MOCK=$!
 trap 'kill $MOCK 2>/dev/null' EXIT INT TERM
 sleep 1
@@ -70,4 +74,13 @@ shot pin
 key BACK 1.5
 key MENU 1.5
 shot remove-user
+
+# the real server name and user must never reach the repo
+if [ -r "$LOGIN" ]; then
+  real_user=$(sed -n 1p "$LOGIN"); real_host=$(sed -n 3p "$LOGIN" | sed 's#^https\?://##')
+  if git grep -I -i -q -e "$real_user" -e "$real_host" -- . ':!docs/screenshots' 2>/dev/null \
+     || grep -rIil -e "$real_user" -e "$real_host" --exclude-dir=.git --exclude-dir=build --exclude-dir=.gradle --exclude-dir=.kotlin . >/dev/null 2>&1; then
+    echo "ERROR: the real test user or server name appears in the working tree" >&2; exit 1
+  fi
+fi
 echo done
