@@ -24,6 +24,11 @@ sealed class ApiError(message: String) : Exception(message) {
     object Expired : ApiError("expired")
     object NoAddress : ApiError("noAddress")
     object BadResponse : ApiError("badResponse")
+    object NoAccount : ApiError("noAccount")
+    /** A wrong PIN. [waitSeconds] is how long to wait before the next try (0 for none). */
+    class BadPin(val waitSeconds: Long) : ApiError("badPin")
+    class PinLocked(val waitSeconds: Long) : ApiError("pinLocked")
+    object PinFormat : ApiError("pinFormat")
     class Http(val status: Int) : ApiError("http$status")
 }
 
@@ -34,6 +39,17 @@ sealed class ApiError(message: String) : Exception(message) {
 @Serializable private data class LoginResponse(val user: LoginUser? = null)
 @Serializable private data class LoginBody(val username: String, val password: String)
 
+/** What launching the app should do. */
+sealed class Restore {
+    object NoAccount : Restore()
+    object ChooseUser : Restore()
+    class Locked(val account: Account) : Restore()
+    class Opened(val account: Account) : Restore()
+}
+
+/** A saved user as the users screen shows them. Nothing secret. */
+data class SavedUser(val account: Account, val hasPin: Boolean, val current: Boolean)
+
 /**
  * The only code that talks to the server. Requests that touch tokens run one at a time, so two
  * requests can never refresh the rotating refresh token at once.
@@ -42,6 +58,7 @@ class AbsClient(
     private val store: AccountStore,
     private val http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(12, TimeUnit.SECONDS).readTimeout(20, TimeUnit.SECONDS).build(),
+    private val clock: () -> Long = { System.currentTimeMillis() / 1000 },
 ) {
     val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
@@ -81,14 +98,90 @@ class AbsClient(
         }
     }
 
-    /** Make a saved account the current one and open a session with its refresh token. */
-    suspend fun activate(id: String) = lock.withLock {
-        val saved = store.load().accounts.firstOrNull { it.id == id } ?: throw ApiError.Expired
-        if (saved.refreshToken.isEmpty()) throw ApiError.Expired
+    /** At launch: resume the last user, unless they are PIN protected or nobody is chosen. */
+    suspend fun restore(): Restore {
+        val data = store.load()
+        if (data.accounts.isEmpty()) return Restore.NoAccount
+        val last = data.accounts.firstOrNull { it.id == data.lastId } ?: return Restore.ChooseUser
+        // nothing of a protected user is loaded until activate() has checked the PIN
+        if (Pins.hasPin(last)) return Restore.Locked(last)
+        return Restore.Opened(activate(last.id, ""))
+    }
+
+    fun listUsers(): List<SavedUser> =
+        store.load().accounts.map { SavedUser(it, Pins.hasPin(it), it.id == account?.id) }
+
+    /**
+     * Make a saved account the current one, after checking its PIN. On failure the previous
+     * account stays current. An [ApiError.Expired] means the user must sign in again.
+     */
+    suspend fun activate(id: String, pin: String): Account = lock.withLock {
+        checkPinLocked(id, pin)
+        val saved = store.load().accounts.firstOrNull { it.id == id } ?: throw ApiError.NoAccount
+        val previous = Triple(account, baseUrl, accessToken)
         account = saved; accessToken = ""
-        baseUrl = chooseServer(saved.localUrl, saved.remoteUrl)
-        store.save(store.load().copy(lastId = id))
-        refresh()
+        try {
+            if (saved.refreshToken.isEmpty()) throw ApiError.Expired
+            baseUrl = chooseServer(saved.localUrl, saved.remoteUrl)
+            refresh()
+            store.save(store.load().copy(lastId = id))
+            account!!
+        } catch (e: ApiError) {
+            account = previous.first; baseUrl = previous.second; accessToken = previous.third
+            store.load().let { d -> store.save(d.copy(lastId = previous.first?.id ?: "")) }
+            throw e
+        }
+    }
+
+    /** Check a saved user's PIN, recording a failure (and a wait after several in a row). */
+    suspend fun checkPin(id: String, pin: String) = lock.withLock { checkPinLocked(id, pin) }
+
+    private fun checkPinLocked(id: String, pin: String) {
+        val saved = store.load().accounts.firstOrNull { it.id == id } ?: throw ApiError.NoAccount
+        val result = Pins.check(saved, pin, clock())
+        saveAccount(result.account)
+        if (!result.ok) {
+            throw if (result.error == Pins.Error.Locked) ApiError.PinLocked(result.waitSeconds)
+            else ApiError.BadPin(result.waitSeconds)
+        }
+    }
+
+    /** Changing an existing PIN needs the current one. */
+    suspend fun setPin(currentPin: String, newPin: String) = lock.withLock {
+        val current = account ?: throw ApiError.NoAccount
+        if (!Pins.isValid(newPin)) throw ApiError.PinFormat
+        checkPinLocked(current.id, currentPin)
+        saveAccount(Pins.withPin(store.load().accounts.first { it.id == current.id }, newPin))
+    }
+
+    suspend fun removePin(currentPin: String) = lock.withLock {
+        val current = account ?: throw ApiError.NoAccount
+        checkPinLocked(current.id, currentPin)
+        saveAccount(Pins.withoutPin(store.load().accounts.first { it.id == current.id }))
+    }
+
+    suspend fun setAvatar(number: Int) = lock.withLock {
+        val current = account ?: throw ApiError.NoAccount
+        saveAccount(store.load().accounts.first { it.id == current.id }.copy(avatar = number))
+    }
+
+    /** Forget a saved user. Nothing is deleted on the server, and the session of anyone but the current user is left to expire. */
+    suspend fun removeUser(id: String) = lock.withLock {
+        val saved = store.load().accounts.firstOrNull { it.id == id } ?: return@withLock
+        if (account?.id == id) {
+            if (baseUrl.isNotEmpty() && saved.refreshToken.isNotEmpty()) {
+                runCatching { call("POST", "$baseUrl/logout", mapOf("x-refresh-token" to saved.refreshToken), "", 8) }
+            }
+            account = null; accessToken = ""; baseUrl = ""
+        }
+        store.save(store.load().remove(id))
+    }
+
+    /** Save one account's changes without changing which account is the last used. */
+    private fun saveAccount(updated: Account) {
+        val data = store.load()
+        store.save(data.copy(accounts = data.accounts.map { if (it.id == updated.id) updated else it }))
+        if (account?.id == updated.id) account = updated
     }
 
     suspend fun signOut() = lock.withLock {

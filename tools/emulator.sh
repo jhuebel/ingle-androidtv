@@ -28,7 +28,7 @@ case "$1" in
     fi
     mkdir -p "$AVD_DIR"
     podman run -d --rm --name "$NAME" --userns=keep-id --device /dev/kvm --shm-size=2g \
-      -v "$PWD":/work:Z -v "$AVD_DIR":/avd:Z \
+      -v "$PWD":/work:z -v "$AVD_DIR":/avd:Z \
       -e HOME=/tmp -e ANDROID_USER_HOME=/avd/.user -e ANDROID_AVD_HOME=/avd \
       "$IMAGE" sh -c "
         [ -d /avd/$AVD.avd ] || echo no | avdmanager create avd -n $AVD -k '$TV_IMAGE' -d tv_1080p
