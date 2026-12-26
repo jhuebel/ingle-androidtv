@@ -134,6 +134,16 @@ object Books {
         class AddToContinue(override val title: String) : Action { override val icon get() = Icon.PLUS }
     }
 
+    /**
+     * The saved progress, or, when the player has this book loaded and the server has not yet
+     * recorded that it is started, progress at the player's place.
+     */
+    fun withLive(saved: Progress?, loadedId: String?, itemId: String, time: Double): Progress? {
+        if (loadedId == null || loadedId != itemId) return saved
+        if (saved?.isFinished == true || (saved?.currentTime ?: 0.0) >= 1) return saved
+        return (saved ?: Progress(libraryItemId = itemId)).copy(currentTime = maxOf(time, 1.0), isFinished = false)
+    }
+
     fun actionsFor(saved: Progress?, book: Book?): List<Action> {
         val finished = saved?.isFinished == true
         val started = (saved?.currentTime ?: 0.0) >= 1

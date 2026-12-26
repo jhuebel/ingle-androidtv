@@ -38,7 +38,10 @@ fun DetailScreen(model: AppViewModel, itemId: String) {
             Text(error.ifEmpty { "Loading..." }, color = if (error.isEmpty()) Muted else Gold, modifier = Modifier.padding(48.dp))
         } else {
             val m = b.media.metadata
-            val actions = Books.actionsFor(b.userMediaProgress, b)
+            // the book in the player counts as started even before the server has saved a place
+            val player = model.player
+            val saved = Books.withLive(b.userMediaProgress, player.book?.itemId?.takeIf { player.active }, itemId, player.time)
+            val actions = Books.actionsFor(saved, b)
             // every action with an icon is a round button in one row under the cover
             val shown = actions.filter { it.icon != null }
             Row(Modifier.fillMaxSize().padding(start = 40.dp, end = 32.dp, top = 24.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
@@ -67,7 +70,7 @@ fun DetailScreen(model: AppViewModel, itemId: String) {
                     Text(m.authorName, fontSize = 16.sp)
                     if (m.narratorName.isNotEmpty()) Text("Read by ${m.narratorName}", color = Muted, fontSize = 13.sp)
                     Text(listOfNotNull(m.publishedYear?.takeIf { it.isNotEmpty() }, Books.durationText(b.media.duration)).joinToString("   -   "), color = Muted, fontSize = 13.sp)
-                    val line = Books.progressLine(b.userMediaProgress, b.media.duration)
+                    val line = Books.progressLine(saved, b.media.duration)
                     if (line.isNotEmpty()) Text(line, color = Gold, fontSize = 13.sp)
                     Spacer(Modifier.height(6.dp))
                     Text(Books.plainText(m.description), color = Muted, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 12, overflow = TextOverflow.Ellipsis)

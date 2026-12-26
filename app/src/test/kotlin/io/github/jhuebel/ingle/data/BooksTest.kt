@@ -66,3 +66,15 @@ class BooksTest {
         assertEquals("2", Books.nextInSeries(list, "1")!!.id); assertNull(Books.nextInSeries(list, "3")); assertNull(Books.nextInSeries(list, "x"))
     }
 }
+
+class BooksLiveTest {
+    @org.junit.Test fun theLoadedBookCountsAsStarted() {
+        val live = Books.withLive(null, "b1", "b1", 42.0)
+        org.junit.Assert.assertEquals(42.0, live?.currentTime ?: 0.0, 0.001)
+        org.junit.Assert.assertEquals(1.0, Books.withLive(Progress(currentTime = 0.0), "b1", "b1", 0.0)?.currentTime ?: 0.0, 0.001)
+        org.junit.Assert.assertNull(Books.withLive(null, "other", "b1", 42.0))
+        org.junit.Assert.assertNull(Books.withLive(null, null, "b1", 42.0))
+        org.junit.Assert.assertEquals(600.0, Books.withLive(Progress(currentTime = 600.0), "b1", "b1", 5.0)?.currentTime ?: 0.0, 0.001)
+        org.junit.Assert.assertTrue(Books.withLive(Progress(isFinished = true), "b1", "b1", 5.0)?.isFinished == true)
+    }
+}
