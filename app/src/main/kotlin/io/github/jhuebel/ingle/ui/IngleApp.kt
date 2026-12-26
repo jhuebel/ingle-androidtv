@@ -32,6 +32,10 @@ fun IngleApp(model: AppViewModel) {
                 Text(model.toast, color = Cream, style = MaterialTheme.typography.titleLarge)
             }
         }
+        model.confirmFinish?.let { yes ->
+            ChoicePanel("Mark as finished?", listOf("Cancel", "Mark as finished"), { i -> model.confirmFinish = null; if (i == 1) yes() },
+                { model.confirmFinish = null }, note = "Your place in the book will not be kept.")
+        }
         if (Idle.saving) MirrieDancers(model.nowPlaying)
     }
 }

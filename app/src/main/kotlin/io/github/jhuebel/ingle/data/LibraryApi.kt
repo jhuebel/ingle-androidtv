@@ -75,16 +75,19 @@ class LibraryApi(private val client: AbsClient) {
 
     suspend fun book(id: String): Book = fetch("/api/items/$id?expanded=1&include=progress")
 
-    /** Mark finished, or not finished if it already is. */
-    suspend fun toggleFinished(itemId: String): Boolean {
-        val path = "/api/me/progress/$itemId"
-        val current = try { client.get(path)?.let { json.decodeFromJsonElement<Progress>(it) } } catch (e: ApiError.Http) { if (e.status == 404) null else throw e }
-        val finished = current?.isFinished != true
-        client.send("PATCH", path, buildJsonObject { put("isFinished", finished) }.toString())
-        return finished
+    /** Mark finished. This drops the place you were at. */
+    suspend fun markFinished(itemId: String) {
+        client.send("PATCH", "/api/me/progress/$itemId", buildJsonObject { put("isFinished", true) }.toString())
     }
 
-    /** Discard the progress record. Marking "not finished" does nothing for a book part way through. */
+    /** A first second of progress is what puts a book not started in Continue Listening. */
+    suspend fun addToContinue(itemId: String) {
+        client.send("PATCH", "/api/me/progress/$itemId", buildJsonObject {
+            put("currentTime", 1); put("isFinished", false); put("hideFromContinueListening", false)
+        }.toString())
+    }
+
+    /** Discard the progress record, so the book is not started. */
     suspend fun markNotStarted(itemId: String) {
         val current = try { fetch<Progress>("/api/me/progress/$itemId") } catch (e: ApiError.Http) { if (e.status == 404) return else throw e }
         client.delete("/api/me/progress/${current.id}")

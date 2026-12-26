@@ -48,11 +48,15 @@ class BooksTest {
     @Test fun actionsDependOnProgress() {
         val book = Book("b", media = BookMedia(BookMetadata(series = listOf(NamedRef("s1", "Saga")), authors = listOf(NamedRef("a1", "Ann"), NamedRef("a2", "Bo")))))
         fun titles(saved: Progress?) = Books.actionsFor(saved, book).map { it.title }
-        assertEquals(listOf("Play", "Go to series", "Go to author: Ann", "Go to author: Bo", "Mark as finished"), titles(null))
+        assertEquals(listOf("Play", "Go to series", "Go to author: Ann", "Go to author: Bo", "Add to Continue Listening", "Mark as finished"), titles(null))
         assertEquals(listOf("Resume", "Start from the beginning"), titles(p("b", time = 60.0)).take(2))
         assertTrue(titles(p("b", time = 60.0)).contains("Mark as not started"))
         assertEquals("Play again", titles(p("b", done = true, time = 5.0)).first())
-        assertEquals("Mark as not finished", titles(p("b", done = true)).last())
+        assertEquals("Mark as not started", titles(p("b", done = true)).last())
+        val finishedTick = Books.actionsFor(p("b", done = true), book).last()
+        assertEquals(Books.Icon.CHECK, finishedTick.icon); assertTrue(finishedTick.done)
+        assertFalse(titles(p("b", time = 60.0)).contains("Add to Continue Listening"))
+        assertEquals(Books.Icon.RESTART, Books.actionsFor(p("b", time = 60.0), book)[1].icon)
     }
 
     @Test fun progressLineAndNextInSeries() {

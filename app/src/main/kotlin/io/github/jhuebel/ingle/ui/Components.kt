@@ -2,6 +2,7 @@ package io.github.jhuebel.ingle.ui
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -50,6 +51,36 @@ fun FocusSurface(
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
     ) { Box(Modifier, contentAlignment = Alignment.Center, content = content) }
+}
+
+/**
+ * A round icon button: dark at rest, white when focused. The tick is drawn green once the book is
+ * finished ([done]). [onFocus] lets the screen show the button's name underneath.
+ */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+fun RoundIconButton(base: Int, accent: Int, onClick: () -> Unit, modifier: Modifier = Modifier, done: Boolean = false, onFocus: () -> Unit = {}) {
+    var focused by remember { mutableStateOf(false) }
+    Surface(
+        onClick = onClick,
+        modifier = modifier.size(52.dp).onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocus() },
+        shape = ClickableSurfaceDefaults.shape(CircleShape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = Panel, contentColor = Color.White,
+            focusedContainerColor = Color.White, focusedContentColor = Night,
+            pressedContainerColor = Color.White, pressedContentColor = Night,
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.08f),
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            val main = when {
+                done -> if (focused) Color(0xFF1E9E55) else Color(0xFF5CD68A)
+                focused -> Night
+                else -> Color.White
+            }
+            NavIcon(base, accent, main, if (focused) Night else Gold, 26.dp)
+        }
+    }
 }
 
 @Composable

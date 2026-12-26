@@ -114,14 +114,24 @@ object Books {
     }
 
     /** What you can do with a book, given its saved progress. */
+    enum class Icon { PLAY, RESTART, SERIES, AUTHORS, PLUS, CHECK }
+
     sealed interface Action {
         val title: String
+        /** The round icon button this action gets on the book screen; null for actions only the options list shows. */
+        val icon: Icon? get() = null
+        /** For the tick: true once the book is finished, when it is drawn green. */
+        val done: Boolean get() = false
         /** [from] is the position to start at, or null for where the server left off. */
-        class Play(override val title: String, val from: Double?) : Action
-        class GoSeries(override val title: String, val id: String, val name: String) : Action
-        class GoAuthor(override val title: String, val id: String, val name: String) : Action
-        class MarkFinished(override val title: String) : Action
-        class MarkNotStarted(override val title: String) : Action
+        class Play(override val title: String, val from: Double?, override val icon: Icon = Icon.PLAY) : Action
+        class GoSeries(override val title: String, val id: String, val name: String) : Action { override val icon get() = Icon.SERIES }
+        class GoAuthor(override val title: String, val id: String, val name: String) : Action { override val icon get() = Icon.AUTHORS }
+        /** Finishing drops your place in the book, so it asks first. */
+        class MarkFinished(override val title: String) : Action { override val icon get() = Icon.CHECK }
+        /** Discards the progress record. On the tick of a finished book it is [done]. */
+        class MarkNotStarted(override val title: String, override val icon: Icon? = null, override val done: Boolean = false) : Action
+        /** Gives a book not started a first second of progress, which puts it in Continue Listening. */
+        class AddToContinue(override val title: String) : Action { override val icon get() = Icon.PLUS }
     }
 
     fun actionsFor(saved: Progress?, book: Book?): List<Action> {
@@ -130,7 +140,7 @@ object Books {
         val list = ArrayList<Action>()
         when {
             finished -> list += Action.Play("Play again", 0.0)
-            started -> { list += Action.Play("Resume", null); list += Action.Play("Start from the beginning", 0.0) }
+            started -> { list += Action.Play("Resume", null); list += Action.Play("Start from the beginning", 0.0, Icon.RESTART) }
             else -> list += Action.Play("Play", null)
         }
         if (book != null) {
@@ -139,8 +149,14 @@ object Books {
             val authors = book.media.metadata.authors.filter { it.id.isNotEmpty() && it.name.isNotEmpty() }
             authors.forEach { list += Action.GoAuthor(goLabel("Go to author", it.name, authors.size), it.id, it.name) }
         }
-        list += Action.MarkFinished(if (finished) "Mark as not finished" else "Mark as finished")
-        if (started && !finished) list += Action.MarkNotStarted("Mark as not started")
+        if (!started && !finished) list += Action.AddToContinue("Add to Continue Listening")
+        if (finished) {
+            // the green tick: pressing it puts the book back to not started
+            list += Action.MarkNotStarted("Mark as not started", Icon.CHECK, done = true)
+        } else {
+            list += Action.MarkFinished("Mark as finished")
+            if (started) list += Action.MarkNotStarted("Mark as not started")
+        }
         return list
     }
 

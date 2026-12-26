@@ -151,6 +151,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
     fun showToast(text: String) { toast = text; viewModelScope.launch { kotlinx.coroutines.delay(4000); if (toast == text) toast = "" } }
 
+    /** Set while the "Mark as finished?" question is up: what to do if the answer is yes. */
+    var confirmFinish by mutableStateOf<(() -> Unit)?>(null)
+
     /** Run a server request, telling the user in plain words if it fails. */
     fun <T> attempt(block: suspend () -> T, then: (T) -> Unit = {}) {
         viewModelScope.launch { try { then(block()) } catch (e: ApiError) { showToast(describe(e)) } }
@@ -162,8 +165,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             is Books.Action.Play -> play(bookId, action.from)
             is Books.Action.GoSeries -> open(Route.Grid(GridKind.Books, action.name, "sequence", Books.filterValue("series", action.id), seriesName = action.name))
             is Books.Action.GoAuthor -> open(Route.Grid(GridKind.Books, action.name, filter = Books.filterValue("authors", action.id)))
-            is Books.Action.MarkFinished -> attempt({ api.toggleFinished(bookId) }) { refreshMarks(); refresh() }
+            // finishing drops your place in the book, so it asks first
+            is Books.Action.MarkFinished -> confirmFinish = { attempt({ api.markFinished(bookId) }) { refreshMarks(); refresh() } }
             is Books.Action.MarkNotStarted -> attempt({ api.markNotStarted(bookId) }) { refreshMarks(); refresh() }
+            is Books.Action.AddToContinue -> attempt({ api.addToContinue(bookId) }) { showToast("Added to Continue Listening"); refreshMarks(); refresh() }
         }
     }
 
