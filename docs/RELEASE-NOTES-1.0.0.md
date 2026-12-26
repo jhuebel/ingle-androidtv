@@ -12,4 +12,4 @@ Ingle 1.0.0 is the first release of Ingle Audiobook Player for Android TV, Googl
 ## Install
 Download `ingle-1.0.0.apk` below and install it with adb (`adb connect <device-ip>:5555`, then `adb install -r ingle-1.0.0.apk`), or copy it to the TV with a file-transfer app and open it there. It needs Android 8 or newer and uses no Google services.
 
-SHA-256: (added when the package is built)
+SHA-256: `91039a912ab78310e8cbcbb90951a03e83c899e4bbade65c94148bd937a37cfa`
