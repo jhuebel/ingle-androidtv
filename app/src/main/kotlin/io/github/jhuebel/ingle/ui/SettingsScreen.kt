@@ -19,9 +19,11 @@ import io.github.jhuebel.ingle.AppViewModel
 private val screensaverChoices = listOf(0, 1, 5, 15, 30)
 private val columnChoices = listOf(4, 5, 6)
 
+fun styleText(style: Int) = if (style == 0) "Afterglow" else "Mirrie Dancers"
+
 fun screensaverText(minutes: Int) = if (minutes <= 0) "Off" else if (minutes == 1) "1 minute" else "$minutes minutes"
 
-private enum class Pick { None, View, Columns, Picture, Pin, PinNew, PinChoice, Saver }
+private enum class Pick { None, View, Columns, Picture, Pin, PinNew, PinChoice, Saver, Style }
 
 /**
  * Settings. The first section follows the signed-in user (how the library is laid out); the second
@@ -32,7 +34,7 @@ private enum class Pick { None, View, Columns, Picture, Pin, PinNew, PinChoice, 
 fun SettingsScreen(model: AppViewModel) {
     var pick by remember { mutableStateOf(Pick.None) }
     // closing a panel returns to the row that opened it
-    val rows = remember { List(5) { FocusRequester() } }
+    val rows = remember { List(6) { FocusRequester() } }
     var last by remember { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().padding(start = 32.dp, end = 24.dp, top = 20.dp)) {
         Text("Settings", style = MaterialTheme.typography.headlineSmall)
@@ -45,7 +47,8 @@ fun SettingsScreen(model: AppViewModel) {
             item { SettingRow("PIN", if (model.pinSet) "On" else "Off", Modifier.focusRequester(rows[3])) { last = 3; pick = if (model.pinSet) Pick.PinChoice else Pick.PinNew } }
             item { Spacer(Modifier.height(10.dp)); Text("FOR THIS TV", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
             item { SettingRow("Screensaver after", screensaverText(model.screensaverMinutes), Modifier.focusRequester(rows[4])) { last = 4; pick = Pick.Saver } }
-            item { Text("The screensaver is Mirrie Dancers. While a book is playing, its cover and title drift through it. Playing keeps the TV awake either way.", color = Muted, fontSize = 12.sp) }
+            item { SettingRow("Screensaver style", styleText(model.screensaverStyle), Modifier.focusRequester(rows[5])) { last = 5; pick = Pick.Style } }
+            item { Text("Mirrie Dancers is a drifting aurora; Afterglow is a slow glow in the colours of the book's cover. While a book is playing, its cover and title drift through either. Playing keeps the TV awake either way.", color = Muted, fontSize = 12.sp) }
         }
     }
     when (pick) {
@@ -64,6 +67,9 @@ fun SettingsScreen(model: AppViewModel) {
         Pick.Saver -> ChoicePanel("Screensaver after", screensaverChoices.map { screensaverText(it) }, {
             model.chooseScreensaver(screensaverChoices[it]); pick = Pick.None
         }, { pick = Pick.None }, screensaverChoices.indexOf(model.screensaverMinutes).coerceAtLeast(0), "How long without a button press before it starts.")
+        Pick.Style -> ChoicePanel("Screensaver style", listOf(styleText(0), styleText(1)), {
+            model.chooseScreensaverStyle(it); pick = Pick.None
+        }, { pick = Pick.None }, model.screensaverStyle, "What the screen shows while it is idle.")
         Pick.None -> {}
     }
     LaunchedEffect(pick == Pick.None) { if (pick == Pick.None) runCatching { rows[last].requestFocus() } }

@@ -45,6 +45,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var screensaverMinutes by androidx.compose.runtime.mutableIntStateOf(devicePrefs.getInt("screensaverMinutes", 5))
         private set
 
+    /** 0 is Afterglow, 1 is Mirrie Dancers. */
+    var screensaverStyle by androidx.compose.runtime.mutableIntStateOf(devicePrefs.getInt("screensaverStyle", 1))
+        private set
+
+    fun chooseScreensaverStyle(style: Int) {
+        screensaverStyle = style
+        devicePrefs.edit().putInt("screensaverStyle", style).apply()
+    }
+
     fun chooseScreensaver(minutes: Int) {
         screensaverMinutes = minutes
         devicePrefs.edit().putInt("screensaverMinutes", minutes).apply()

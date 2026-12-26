@@ -17,6 +17,7 @@ class MainActivity : ComponentActivity() {
         // for testing: --ei saverSeconds 20 brings the screensaver on after 20 seconds
         intent.getIntExtra("saverSeconds", 0).takeIf { it > 0 }?.let { Idle.afterMs = it * 1000L; Idle.delayFixed = true }
         intent.getIntExtra("saverForm", -1).takeIf { it >= 0 }?.let { Idle.firstForm = it }
+        intent.getIntExtra("saverStyle", -1).takeIf { it >= 0 }?.let { model.chooseScreensaverStyle(it) }
         setContent { IngleTheme { IngleApp(model) } }
     }
 

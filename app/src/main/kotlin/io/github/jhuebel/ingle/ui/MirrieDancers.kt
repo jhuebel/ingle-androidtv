@@ -180,7 +180,7 @@ fun MirrieDancers(now: NowPlaying? = null) {
  * minute has passed.
  */
 @Composable
-private fun DriftingBook(elapsed: Float, now: NowPlaying?) {
+fun DriftingBook(elapsed: Float, now: NowPlaying?) {
     val phase = elapsed % 60f
     val alpha = when {
         phase < 3f -> phase / 3f

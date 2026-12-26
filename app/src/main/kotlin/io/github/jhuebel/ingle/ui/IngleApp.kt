@@ -36,7 +36,7 @@ fun IngleApp(model: AppViewModel) {
             ChoicePanel("Mark as finished?", listOf("Cancel", "Mark as finished"), { i -> model.confirmFinish = null; if (i == 1) yes() },
                 { model.confirmFinish = null }, note = "Your place in the book will not be kept.")
         }
-        if (Idle.saving) MirrieDancers(model.nowPlaying)
+        if (Idle.saving) { if (model.screensaverStyle == 0) Afterglow(model.nowPlaying) else MirrieDancers(model.nowPlaying) }
     }
 }
 
