@@ -8,9 +8,9 @@ written from scratch in Kotlin with Compose for TV and Media3.
 black-green on books with gilt bands on a walnut shelf, with a gold thistle between two gold lines above them.
 Ingle is independent: it is not made by, affiliated with, or endorsed by the Audiobookshelf project.
 
-Status: in progress. Users (sign-in, saved users, optional PINs, pictures), the home shelves, browsing, book details, search and **playback** work; settings and stats are being ported. Playback streams with Media3 (ExoPlayer), keeps the server's listening session and sends progress every 15 s, and has chapters, speed, a sleep timer (minutes or end of chapter), bookmarks, smart rewind after a pause, the TV remote's media keys, an offer of the next book in a series, and a mini player bar along the bottom of the browsing screens (OK opens the player, its button plays or pauses). It runs while the app is open; it does not yet keep playing as a background service or show in the system media controls.
+Status: working. Users (sign-in, saved users, optional PINs, pictures), the home shelves, browsing, book details, search, **playback**, **stats** and **settings** all work. Playback streams with Media3 (ExoPlayer), keeps the server's listening session and sends progress every 15 s, and has chapters, speed, a sleep timer (minutes or end of chapter), named bookmarks, smart rewind after a pause, the TV remote's media keys, an offer of the next book in a series, and a mini player bar along the bottom of the browsing screens (OK opens the player, its button plays or pauses). It keeps playing when you leave the app (a media session and foreground service, so the system media controls and the remote's media keys work too). Stats shows your streak, totals, the last seven days and recent sessions. Settings holds the library view, books per row, your picture and PIN, the screensaver style (Mirrie Dancers or Afterglow) and how long before it starts.
 
-The screensaver is **Mirrie Dancers**, a slow, diffuse aurora on true black that drifts through the six forms of the northern lights and rests on black between them. The loaded book (cover, title, chapter, time left) drifts through it, or the Ingle shelf and the time when none is loaded; It starts after 5 minutes without a button press, and any button ends it. The pictures are drawn by `tools/make_aurora.py` (needs numpy and Pillow); `ui/MirrieDancers.kt` moves them.
+There are two screensavers, chosen in Settings. **Afterglow** is a very blurry lava lamp: four soft glows in colours taken from the cover of the loaded book roam the screen and fade to black at the edges (`ui/Afterglow.kt`, `ui/Palette.kt`). **Mirrie Dancers** (the default) is a slow, diffuse aurora on true black that drifts through the six forms of the northern lights and rests on black between them. The loaded book (cover, title, chapter, time left) drifts through it, or the Ingle shelf and the time when none is loaded; It starts after 5 minutes without a button press, and any button ends it. The pictures are drawn by `tools/make_aurora.py` (needs numpy and Pillow); `ui/MirrieDancers.kt` moves them.
 
 ## Screenshots
 | | |
@@ -27,6 +27,10 @@ The screensaver is **Mirrie Dancers**, a slow, diffuse aurora on true black that
 | **Book**: description, progress and what you can do with it | **Series**, with how far through each you are |
 | ![Authors](docs/screenshots/authors.png) | ![Search](docs/screenshots/search.png) |
 | **Authors** | **Search** books, series and authors as you type (three letters or more) |
+| ![Stats](docs/screenshots/stats.png) | ![Settings](docs/screenshots/settings.png) |
+| **Your stats**: streak, totals, the last seven days and recent sessions | **Settings**: library view, books per row, picture, PIN, screensaver style and delay |
+| ![Mini player](docs/screenshots/mini-player.png) | ![Now playing in the sidebar](docs/screenshots/sidebar-playing.png) |
+| **Mini player**: a bar along the bottom while a book plays (OK opens the player) | **Now playing** appears first in the sidebar while a book is loaded |
 
 User names and servers in the screenshots come from a test server (`tools/mock-abs.py`). They are retaken by
 `tools/screenshots.sh`; see [Screenshots](#keeping-the-screenshots-current) below.
@@ -61,7 +65,7 @@ without a real server. Run it on the host and, from the emulator container, use 
 
 The emulator uses software graphics (`EMU_GPU=off`), which is slow but reliable in a container; the
 other modes crashed it here. Set `EMU_WIPE=1` on `start` to reset the virtual device. The device and its
-adb key live in `~/.cache/seilf-androidtv-avd`. The emulator is good for layout, focus and key
+adb key live in `~/.cache/seilf-androidtv-avd` (the first name of the project; kept so the saved virtual device keeps working). The emulator is good for layout, focus and key
 handling; test playback and performance on a real device.
 
 ## Keeping the screenshots current
