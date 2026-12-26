@@ -181,17 +181,31 @@ private fun BookmarkSheet(model: AppViewModel, close: () -> Unit) {
     var list by remember { mutableStateOf<List<Bookmark>?>(null) }
     var picked by remember { mutableStateOf<Bookmark?>(null) }
     var reload by remember { mutableIntStateOf(0) }
+    // the place to bookmark is fixed when Add is chosen, while the name is typed
+    var naming by remember { mutableStateOf<Double?>(null) }
+    var name by remember { mutableStateOf("") }
     LaunchedEffect(reload) { list = try { p.bookmarks() } catch (e: ApiError) { model.showToast(describe(e)); close(); null } }
     val l = list ?: return
     val one = picked
-    if (one != null) {
+    val at = naming
+    if (at != null) {
+        Panel("New bookmark at " + Books.formatTime(at), { naming = null }) {
+            TvTextField("Name (leave blank to use the time)", name, { name = it }, Modifier.fillMaxWidth(), autoFocus = true)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TvButton("Save", {
+                    scope.launch { try { p.addBookmark(name, at); model.showToast("Bookmark added"); naming = null; reload++ } catch (e: ApiError) { model.showToast(describe(e)) } }
+                })
+                TvButton("Cancel", { naming = null })
+            }
+        }
+    } else if (one != null) {
         ChoicePanel(one.title.ifEmpty { "Bookmark" }, listOf("Go there", "Delete"), { i ->
             if (i == 0) { p.seekTo(one.time); close() }
             else scope.launch { try { p.deleteBookmark(one); picked = null; reload++ } catch (e: ApiError) { model.showToast(describe(e)) } }
         }, { picked = null })
     } else {
         ChoicePanel("Bookmarks", listOf("Add a bookmark here") + l.map { if (it.title.startsWith("Bookmark at")) it.title else it.title.ifEmpty { "Bookmark" } + "   " + Books.formatTime(it.time) }, { i ->
-            if (i == 0) scope.launch { try { p.addBookmark(); model.showToast("Bookmark added"); reload++ } catch (e: ApiError) { model.showToast(describe(e)) } }
+            if (i == 0) { name = ""; naming = p.time }
             else picked = l[i - 1]
         }, close)
     }

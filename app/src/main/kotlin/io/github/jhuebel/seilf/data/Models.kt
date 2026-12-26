@@ -130,6 +130,7 @@ data class SessionItem(
     val id: String = "",
     val displayTitle: String = "",
     val displayAuthor: String = "",
+    val libraryItemId: String = "",
     val timeListening: Double = 0.0,
     val updatedAt: Long = 0,
 )
@@ -138,5 +139,7 @@ data class ListeningStats(
     val totalTime: Double = 0.0,
     val days: Map<String, Double> = emptyMap(),
     val today: Double = 0.0,
+    /** The books listened to, keyed by item id; only how many matters here. */
+    val items: Map<String, kotlinx.serialization.json.JsonElement> = emptyMap(),
     val recentSessions: List<SessionItem> = emptyList(),
 )

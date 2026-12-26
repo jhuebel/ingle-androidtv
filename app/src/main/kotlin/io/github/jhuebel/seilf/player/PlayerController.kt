@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -16,6 +17,7 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.session.MediaSession
 import io.github.jhuebel.seilf.data.*
 import io.github.jhuebel.seilf.ui.describe
 import kotlinx.coroutines.CoroutineScope
@@ -150,9 +152,10 @@ class PlayerController(
     fun retry() { if (itemId.isNotEmpty()) start(itemId, time) }
 
     suspend fun bookmarks(): List<Bookmark> = api.bookmarks(itemId)
-    suspend fun addBookmark(): Bookmark {
-        val t = time
-        val b = Bookmark(itemId, "Bookmark at " + Books.formatTime(t), t)
+    /** A bookmark at [at] (now by default), named [title] or, when that is blank, by the time. */
+    suspend fun addBookmark(title: String = "", at: Double = time): Bookmark {
+        val t = at
+        val b = Bookmark(itemId, title.trim().ifEmpty { "Bookmark at " + Books.formatTime(t) }, t)
         api.addBookmark(itemId, t, b.title)
         return b
     }
@@ -207,6 +210,8 @@ class PlayerController(
         p.addListener(listener)
         val items = s.audioTracks.map { t ->
             MediaItem.Builder().setUri(api.baseUrl + t.contentUrl)
+                .setMediaMetadata(MediaMetadata.Builder().setTitle(book?.title).setArtist(book?.author)
+                    .apply { book?.coverUrl?.takeIf { it.isNotEmpty() }?.let { setArtworkUri(android.net.Uri.parse(it)) } }.build())
                 .apply { if (t.contentUrl.contains(".m3u8")) setMimeType(MimeTypes.APPLICATION_M3U8) }.build()
         }
         val place = PlayMath.locate(s.audioTracks, at)
@@ -215,6 +220,7 @@ class PlayerController(
         p.prepare()
         p.playWhenReady = true
         exo = p
+        openSession(p)
         time = at
         book = book?.let { Loaded(it.itemId, it.title, it.author, it.series, it.coverUrl, it.chapters, badgesOf(s.audioTracks.firstOrNull())) }
         if (sleepMode < 0) sleepAt = PlayMath.chapterEnd(book?.chapters.orEmpty(), at, s.duration)
@@ -232,7 +238,20 @@ class PlayerController(
         return parts.joinToString("  -  ")
     }
 
-    private fun release() { exo?.let { it.removeListener(listener); it.release() }; exo = null }
+    private var mediaSession: MediaSession? = null
+
+    /** Shows the player to the system (media keys, notification) and starts the service that keeps it alive. */
+    private fun openSession(p: ExoPlayer) {
+        mediaSession = MediaSession.Builder(context, p).setId("ingle").build()
+        PlaybackHub.session = mediaSession
+        runCatching { context.startService(android.content.Intent(context, PlaybackService::class.java)) }
+    }
+
+    private fun release() {
+        mediaSession?.release(); mediaSession = null; PlaybackHub.session = null
+        runCatching { context.stopService(android.content.Intent(context, PlaybackService::class.java)) }
+        exo?.let { it.removeListener(listener); it.release() }; exo = null
+    }
 
     private val listener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {

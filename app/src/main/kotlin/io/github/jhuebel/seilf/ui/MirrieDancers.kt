@@ -33,6 +33,8 @@ object Idle {
     var saving by mutableStateOf(false)
     /** How long without a button press before the screensaver starts. */
     var afterMs = 5 * 60_000L
+    /** True when a test gave the delay, so the saved setting must not replace it. */
+    var delayFixed = false
     /** For testing: the form to start on (a random one when null). */
     var firstForm: Int? = null
 

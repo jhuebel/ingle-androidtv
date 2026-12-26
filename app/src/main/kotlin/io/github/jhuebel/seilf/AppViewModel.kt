@@ -40,7 +40,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var busy by mutableStateOf(false)
         private set
 
-    init { viewModelScope.launch { launch() } }
+    /** Settings that belong to this TV and are shared by everyone who uses it. */
+    private val devicePrefs = app.getSharedPreferences("device", android.content.Context.MODE_PRIVATE)
+    var screensaverMinutes by androidx.compose.runtime.mutableIntStateOf(devicePrefs.getInt("screensaverMinutes", 5))
+        private set
+
+    fun chooseScreensaver(minutes: Int) {
+        screensaverMinutes = minutes
+        devicePrefs.edit().putInt("screensaverMinutes", minutes).apply()
+        applyScreensaver()
+    }
+
+    private fun applyScreensaver() {
+        // a delay given for testing (an intent extra) wins over the saved one
+        if (!io.github.jhuebel.seilf.ui.Idle.delayFixed) io.github.jhuebel.seilf.ui.Idle.afterMs = if (screensaverMinutes <= 0) Long.MAX_VALUE else screensaverMinutes * 60_000L
+    }
+
+    init { applyScreensaver(); viewModelScope.launch { launch() } }
 
     private suspend fun launch() {
         screen = try {

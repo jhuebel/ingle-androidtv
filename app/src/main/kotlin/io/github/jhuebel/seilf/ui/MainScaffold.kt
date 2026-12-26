@@ -223,6 +223,8 @@ fun RouteContent(model: AppViewModel) {
         is Route.Grid -> GridScreen(model, route)
         is Route.Detail -> DetailScreen(model, route.itemId)
         Route.Search -> SearchScreen(model)
+        Route.Stats -> StatsScreen(model)
+        Route.Settings -> SettingsScreen(model)
         else -> Box(Modifier.fillMaxSize(), Alignment.Center) { Text("Coming soon: ${route::class.simpleName}", color = Muted) }
     }
 }
