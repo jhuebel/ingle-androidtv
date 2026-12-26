@@ -83,7 +83,10 @@ private fun Browsing(model: AppViewModel) {
         },
     ) {
         // the screen sits beside a slim rail of icons, a hint that the sidebar is there
-        Box(Modifier.fillMaxSize().padding(start = RailWidth).focusGroup()) { RouteContent(model) }
+        Column(Modifier.fillMaxSize().padding(start = RailWidth)) {
+            Box(Modifier.weight(1f).fillMaxWidth().focusGroup()) { RouteContent(model) }
+            if (model.player.active) MiniPlayer(model)
+        }
         Box(Modifier.align(Alignment.CenterStart)) { Sidebar(model, rail = true) {} }
         AnimatedVisibility(open, enter = fadeIn(tween(160)), exit = fadeOut(tween(120))) {
             Box(Modifier.fillMaxSize().background(Color(0x8C05090F)))
