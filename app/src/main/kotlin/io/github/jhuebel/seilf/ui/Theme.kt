@@ -10,13 +10,13 @@ import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.darkColorScheme
 
-// The palette comes from the logo: St Patrick's blue, manuscript gold and cream.
-val Gold = Color(0xFFE2B246)
+// The palette comes from the logo: Black Watch navy, antique gold and cream.
+val Gold = Color(0xFFD6AE5C)
 val Cream = Color(0xFFF4EFE0)
-val Night = Color(0xFF0A1229)      // screen background
-val Surf = Color(0xFF101A38)       // dialogs and raised surfaces
-val Panel = Color(0xFF172345)      // buttons, fields and tiles at rest
-val SidebarBg = Color(0xFF070D20)
+val Night = Color(0xFF0B1321)      // screen background
+val Surf = Color(0xFF101B2E)       // dialogs and raised surfaces
+val Panel = Color(0xFF17263E)      // buttons, fields and tiles at rest
+val SidebarBg = Color(0xFF060B16)
 val Muted = Color(0xFFAAB4CC)
 
 @OptIn(ExperimentalTvMaterial3Api::class)

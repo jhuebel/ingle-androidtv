@@ -21,7 +21,7 @@ import io.github.jhuebel.seilf.data.*
 @Composable
 fun Panel(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     BackHandler(onBack = onClose)
-    Box(Modifier.fillMaxSize().background(Color(0xCC000000)), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Color(0xCC05090F)), contentAlignment = Alignment.Center) {
         Column(
             Modifier.widthIn(min = 360.dp, max = 560.dp).heightIn(max = 480.dp).background(Surf, androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

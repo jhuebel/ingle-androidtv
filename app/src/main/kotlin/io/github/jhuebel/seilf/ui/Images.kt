@@ -26,7 +26,7 @@ import io.github.jhuebel.seilf.data.Books
 fun Wash(url: String?, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize()) {
         if (url != null) AsyncImage(url, null, Modifier.fillMaxSize().alpha(0.55f), contentScale = ContentScale.Crop)
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xCC0A1229), Color(0xF20A1229)))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xE60B1321), Color(0xF80B1321)))))
     }
 }
 
@@ -46,7 +46,7 @@ fun ProgressMark(mark: Books.Mark, modifier: Modifier = Modifier) {
             Text("✓", color = Color.Black, fontSize = 14.sp)
         }
     } else {
-        Box(modifier.fillMaxWidth().height(4.dp).background(Color(0x99000000))) {
+        Box(modifier.fillMaxWidth().height(4.dp).background(Color(0x9905090F))) {
             Box(Modifier.fillMaxWidth(mark.progress.coerceIn(0f, 1f)).fillMaxHeight().background(Gold))
         }
     }
