@@ -163,6 +163,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Set while the "Mark as finished?" question is up: what to do if the answer is yes. */
     var confirmFinish by mutableStateOf<(() -> Unit)?>(null)
 
+    /** Set while the "Start from the beginning?" question is up: what to do if the answer is yes. */
+    var confirmStartOver by mutableStateOf<(() -> Unit)?>(null)
+
     /** Run a server request, telling the user in plain words if it fails. */
     fun <T> attempt(block: suspend () -> T, then: (T) -> Unit = {}) {
         viewModelScope.launch { try { then(block()) } catch (e: ApiError) { showToast(describe(e)) } }
@@ -171,7 +174,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Do what a book option says. Playing is handled by [play]. */
     fun perform(bookId: String, action: Books.Action, refresh: () -> Unit = {}) {
         when (action) {
-            is Books.Action.Play -> play(bookId, action.from)
+            // starting over replaces the place you had in the book, so it asks first
+            is Books.Action.Play -> if (action.icon == Books.Icon.RESTART) confirmStartOver = { play(bookId, 0.0) } else play(bookId, action.from)
             is Books.Action.GoSeries -> open(Route.Grid(GridKind.Books, action.name, "sequence", Books.filterValue("series", action.id), seriesName = action.name))
             is Books.Action.GoAuthor -> open(Route.Grid(GridKind.Books, action.name, filter = Books.filterValue("authors", action.id)))
             // finishing drops your place in the book, so it asks first
