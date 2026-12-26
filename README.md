@@ -35,11 +35,23 @@ There are two screensavers, chosen in Settings. **Afterglow** is a very blurry l
 User names and servers in the screenshots come from a test server (`tools/mock-abs.py`). They are retaken by
 `tools/screenshots.sh`; see [Screenshots](#keeping-the-screenshots-current) below.
 
+## Install
+Download `ingle-<version>.apk` from the [latest release](https://github.com/jhuebel/ingle-androidtv/releases/latest) and install it on the TV
+with adb (the steps under Build below turn on network debugging), or copy it to the TV with a file-transfer app such as Send Files to TV
+and open it there:
+
+    adb connect <device-ip>:5555
+    adb install -r ingle-1.0.0.apk
+
+Releases are signed with one release key, so each new version installs over the last and keeps your saved users.
+The Android TV app is separate from the Roku app: it keeps its own saved users.
+
 ## Build
 No Android tooling is needed on the host, only Podman. `tools/build.sh` builds a container with the JDK,
 Gradle and the Android SDK on first use, then runs Gradle in it.
 
     tools/build.sh testDebugUnitTest assembleDebug
+    tools/release.sh                      # the signed release APK, needs the release key (see the script)
     adb connect <device-ip>:5555
     adb install -r app/build/outputs/apk/debug/app-debug.apk
 
