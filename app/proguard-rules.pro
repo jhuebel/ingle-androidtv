@@ -1,4 +1,4 @@
 -keepattributes *Annotation*, InnerClasses
--keep,includedescriptorclasses class io.github.jhuebel.homeshelf.**$$serializer { *; }
--keepclassmembers class io.github.jhuebel.homeshelf.** { *** Companion; }
--keepclasseswithmembers class io.github.jhuebel.homeshelf.** { kotlinx.serialization.KSerializer serializer(...); }
+-keep,includedescriptorclasses class io.github.jhuebel.ingle.**$$serializer { *; }
+-keepclassmembers class io.github.jhuebel.ingle.** { *** Companion; }
+-keepclasseswithmembers class io.github.jhuebel.ingle.** { kotlinx.serialization.KSerializer serializer(...); }

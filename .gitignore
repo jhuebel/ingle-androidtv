@@ -7,3 +7,6 @@ local.properties
 .env
 .android/
 .kotlin/
+mock.pid
+scratch/
+out/

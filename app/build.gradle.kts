@@ -6,16 +6,16 @@ plugins {
 }
 
 android {
-    namespace = "io.github.jhuebel.homeshelf"
+    namespace = "io.github.jhuebel.ingle"
     compileSdk = 35
     buildToolsVersion = "35.0.0"
 
     defaultConfig {
-        applicationId = "io.github.jhuebel.homeshelf"
+        applicationId = "io.github.jhuebel.ingle"
         minSdk = 26          // Google TV / Android TV 8.0 and newer (Onn 4K and Onn 4K Pro ship with 11 or newer)
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
     }
 
     buildTypes {
@@ -41,6 +41,7 @@ dependencies {
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.media3.exoplayer)
+    implementation(libs.media3.hls)
     implementation(libs.media3.session)
     implementation(libs.okhttp)
     implementation(libs.serialization.json)
