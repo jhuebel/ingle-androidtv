@@ -36,6 +36,10 @@ fun IngleApp(model: AppViewModel) {
             ChoicePanel("Mark as finished?", listOf("Cancel", "Mark as finished"), { i -> model.confirmFinish = null; if (i == 1) yes() },
                 { model.confirmFinish = null }, note = "Your place in the book will not be kept.")
         }
+        model.confirmStartOver?.let { yes ->
+            ChoicePanel("Start from the beginning?", listOf("Cancel", "Start from the beginning"), { i -> model.confirmStartOver = null; if (i == 1) yes() },
+                { model.confirmStartOver = null }, note = "Your place in the book will not be kept.")
+        }
         if (Idle.saving) { if (model.screensaverStyle == 0) Afterglow(model.nowPlaying) else MirrieDancers(model.nowPlaying) }
     }
 }
