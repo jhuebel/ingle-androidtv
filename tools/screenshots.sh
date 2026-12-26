@@ -10,13 +10,13 @@
 set -e
 cd "$(dirname "$0")/.."
 E=tools/emulator.sh
-PKG=io.github.jhuebel.seilf
+PKG=io.github.jhuebel.ingle
 OUT=docs/screenshots
 ADDR=10.0.2.2:13378   # the fake server on the host as the emulator sees it; the emulator's standard name for the host
 LOGIN="$HOME/.config/homeshelf-test-login"
 
 command -v python3 >/dev/null || { echo "python3 is needed for the fake server" >&2; exit 1; }
-podman container exists seilf-emulator || { echo "start the emulator first: tools/emulator.sh start" >&2; exit 1; }
+podman container exists ingle-emulator || { echo "start the emulator first: tools/emulator.sh start" >&2; exit 1; }
 
 tools/build.sh assembleDebug --console=plain -q
 $E install >/dev/null
@@ -66,6 +66,8 @@ sidebar_item 2; shot series
 sidebar_item 3; shot authors
 sidebar_item 5                                                 # Search
 key DPAD_CENTER 1; $E text mars >/dev/null; sleep 1; key ENTER 4; shot search
+sidebar_item 6; shot stats                                     # Your stats
+sidebar_item 7; shot settings                                  # Settings
 sidebar_item 8                                                 # Switch user
 
 # give the first user a PIN (1234), as Settings will; the app must not be running while its data is edited
@@ -79,7 +81,7 @@ d = json.loads(html.unescape(m.group(2)))
 d['accounts'][0].update(pinSalt='s', pinHash=hashlib.sha256(b's:1234').hexdigest())
 open(p, 'w').write(x[:m.start(2)] + html.escape(json.dumps(d), quote=False) + x[m.end(2):])
 PY
-podman exec -i seilf-emulator adb shell "run-as $PKG sh -c 'cat > shared_prefs/accounts.xml'" < "$OUT/.accounts.xml"
+podman exec -i ingle-emulator adb shell "run-as $PKG sh -c 'cat > shared_prefs/accounts.xml'" < "$OUT/.accounts.xml"
 rm -f "$OUT/.accounts.xml"
 launch                                                         # opens bob, who has no PIN
 sleep 3

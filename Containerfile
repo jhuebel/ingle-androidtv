@@ -1,4 +1,4 @@
-# Build environment for Seilf for Google TV: JDK 17, Gradle and the Android SDK.
+# Build environment for Ingle for Google TV: JDK 17, Gradle and the Android SDK.
 FROM docker.io/library/eclipse-temurin:17-jdk-jammy
 
 ARG GRADLE_VERSION=8.10.2

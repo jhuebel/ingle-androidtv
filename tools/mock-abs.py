@@ -58,6 +58,24 @@ def scrub(data, ctype):
     return t.encode()
 
 
+def fake_stats():
+    """Made-up listening stats (a five day streak and some public domain books), so no real history is ever shown."""
+    import datetime
+    today = datetime.date.today()
+    minutes = [42, 18, 55, 0, 31, 12, 27]            # six days ago ... today
+    days = {str(today - datetime.timedelta(days=6 - i)): m * 60 for i, m in enumerate(minutes) if m}
+    for back in range(7, 40, 3):
+        days[str(today - datetime.timedelta(days=back))] = 20 * 60
+    books = [("The Gods of Mars", "Edgar Rice Burroughs", 27), ("A Princess of Mars", "Edgar Rice Burroughs", 12),
+             ("Pride and Prejudice", "Jane Austen", 55), ("Frankenstein", "Mary Shelley", 31), ("Dracula", "Bram Stoker", 18)]
+    now = int(datetime.datetime.now().timestamp() * 1000)
+    return {"totalTime": 86400 * 3 + 5400, "today": 27 * 60, "days": days,
+            "items": {f"fake{i}": {} for i in range(14)},
+            "recentSessions": [{"id": f"s{i}", "displayTitle": t, "displayAuthor": a, "libraryItemId": "",
+                                "timeListening": m * 60, "updatedAt": now - i * 86400000 * (1 if i < 3 else 2)}
+                               for i, (t, a, m) in enumerate(books)]}
+
+
 class H(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -98,6 +116,8 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, self.user(name)) if name in FAKE_USERS else self.send(401, {})
         if method == "POST" and path == "/logout":
             return self.send(200, {})
+        if method == "GET" and path.startswith("/api/me/listening-stats"):
+            return self.send(200, fake_stats())
         if not UP["url"]:
             return self.send(404, {})
         try:

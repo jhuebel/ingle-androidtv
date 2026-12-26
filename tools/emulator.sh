@@ -15,8 +15,9 @@
 # Needs /dev/kvm. The virtual device is kept in ~/.cache/seilf-androidtv-avd.
 set -e
 cd "$(dirname "$0")/.."
-IMAGE=localhost/seilf-androidtv-build
-NAME=seilf-emulator
+IMAGE=localhost/ingle-androidtv-build
+NAME=ingle-emulator
+# the virtual device keeps its first name (seilf), so the saved emulator is not lost
 AVD=seilf_tv
 TV_IMAGE="system-images;android-36;google-tv;x86_64"
 AVD_DIR="$HOME/.cache/seilf-androidtv-avd"
@@ -49,11 +50,11 @@ case "$1" in
     ;;
   install)
     in_box adb install -r app/build/outputs/apk/debug/app-debug.apk
-    in_box adb shell monkey -p io.github.jhuebel.seilf -c android.intent.category.LEANBACK_LAUNCHER 1
+    in_box adb shell monkey -p io.github.jhuebel.ingle -c android.intent.category.LEANBACK_LAUNCHER 1
     ;;
   watch) # a window that shows the emulator but ignores your mouse and keyboard (view-only), so nothing can be clicked by accident
     command -v scrcpy >/dev/null || { echo "install scrcpy first (brew install scrcpy)"; exit 1; }
-    exec scrcpy --no-control --no-audio --window-title "Seilf emulator (view only)" --max-size 1280 ;;
+    exec scrcpy --no-control --no-audio --window-title "Ingle emulator (view only)" --max-size 1280 ;;
   play)  # the same window, but it takes your keyboard and mouse: arrows move, Enter selects, Backspace or right-click goes back
     command -v scrcpy >/dev/null || { echo "install scrcpy first (brew install scrcpy)"; exit 1; }
     # the emulator has a sound device but no output; scrcpy picks the app's playback up from it and plays it on this PC
