@@ -1,6 +1,11 @@
 package io.github.jhuebel.seilf.data
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonTransformingSerializer
 
 // What the server sends, trimmed to what the app uses. Every field has a default so a missing one never breaks parsing.
 
@@ -8,6 +13,15 @@ import kotlinx.serialization.Serializable
 @Serializable data class LibrariesResponse(val libraries: List<Library> = emptyList())
 
 @Serializable data class NamedRef(val id: String = "", val name: String = "", val sequence: String? = null)
+
+/** The server sends a book's series as a list, but as one object when a list is sorted by series, so accept either. */
+object RefList : JsonTransformingSerializer<List<NamedRef>>(ListSerializer(NamedRef.serializer())) {
+    override fun transformDeserialize(element: JsonElement): JsonElement = when (element) {
+        is JsonArray -> element
+        is JsonNull -> JsonArray(emptyList())
+        else -> JsonArray(listOf(element))
+    }
+}
 
 @Serializable
 data class BookMetadata(
@@ -18,8 +32,8 @@ data class BookMetadata(
     val seriesName: String = "",
     val description: String? = null,
     val publishedYear: String? = null,
-    val authors: List<NamedRef> = emptyList(),
-    val series: List<NamedRef> = emptyList(),
+    @Serializable(with = RefList::class) val authors: List<NamedRef> = emptyList(),
+    @Serializable(with = RefList::class) val series: List<NamedRef> = emptyList(),
 )
 
 @Serializable
@@ -90,7 +104,7 @@ data class AudioTrack(
 )
 
 @Serializable
-data class SessionMetadata(val series: List<NamedRef> = emptyList())
+data class SessionMetadata(@Serializable(with = RefList::class) val series: List<NamedRef> = emptyList())
 
 @Serializable
 data class PlaySession(

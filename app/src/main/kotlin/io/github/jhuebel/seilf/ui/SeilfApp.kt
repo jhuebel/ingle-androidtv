@@ -2,7 +2,11 @@ package io.github.jhuebel.seilf.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -16,6 +20,14 @@ fun SeilfApp(model: AppViewModel) {
     IdleWatch()
     Box(Modifier.fillMaxSize()) {
         Screens(model)
+        // messages from anywhere in the app (errors, "not built yet") rise from the bottom for a few seconds
+        if (model.toast.isNotEmpty() && !Idle.saving) {
+            Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 56.dp)
+                .background(Color(0xF0162338), RoundedCornerShape(14.dp)).border(2.dp, Gold, RoundedCornerShape(14.dp))
+                .padding(horizontal = 32.dp, vertical = 16.dp)) {
+                Text(model.toast, color = Cream, style = MaterialTheme.typography.titleLarge)
+            }
+        }
         if (Idle.saving) MirrieDancers(model.nowPlaying)
     }
 }

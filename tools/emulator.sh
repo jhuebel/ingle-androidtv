@@ -7,6 +7,7 @@
 #   tools/emulator.sh text 'hello' type text
 #   tools/emulator.sh shot out.png take a screenshot
 #   tools/emulator.sh watch        open a view-only window on the running emulator
+#   tools/emulator.sh play         open a window you can drive with the keyboard (arrows, Enter) and mouse
 #   tools/emulator.sh adb ...      any other adb command
 #   tools/emulator.sh stop         shut it down
 #
@@ -53,6 +54,9 @@ case "$1" in
   watch) # a window that shows the emulator but ignores your mouse and keyboard (view-only), so nothing can be clicked by accident
     command -v scrcpy >/dev/null || { echo "install scrcpy first (brew install scrcpy)"; exit 1; }
     exec scrcpy --no-control --no-audio --window-title "Seilf emulator (view only)" --max-size 1280 ;;
+  play)  # the same window, but it takes your keyboard and mouse: arrows move, Enter selects, Backspace or right-click goes back
+    command -v scrcpy >/dev/null || { echo "install scrcpy first (brew install scrcpy)"; exit 1; }
+    exec scrcpy --no-audio --window-title "Ingle emulator" --max-size 1280 ;;
   key)   in_box adb shell input keyevent "KEYCODE_$2" ;;
   text)  in_box adb shell input text "$2" ;;
   shot)  in_box adb exec-out screencap -p > "${2:-screen.png}" ;;
