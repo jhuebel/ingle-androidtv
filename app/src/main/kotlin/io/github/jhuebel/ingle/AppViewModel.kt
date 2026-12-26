@@ -166,10 +166,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             is Books.Action.GoSeries -> open(Route.Grid(GridKind.Books, action.name, "sequence", Books.filterValue("series", action.id), seriesName = action.name))
             is Books.Action.GoAuthor -> open(Route.Grid(GridKind.Books, action.name, filter = Books.filterValue("authors", action.id)))
             // finishing drops your place in the book, so it asks first
-            is Books.Action.MarkFinished -> confirmFinish = { attempt({ api.markFinished(bookId) }) { refreshMarks(); refresh() } }
-            is Books.Action.MarkNotStarted -> attempt({ api.markNotStarted(bookId) }) { refreshMarks(); refresh() }
-            is Books.Action.AddToContinue -> attempt({ api.addToContinue(bookId) }) { showToast("Added to Continue Listening"); refreshMarks(); refresh() }
+            is Books.Action.MarkFinished -> confirmFinish = { markProgress(bookId, "Marked as finished", refresh) { api.markFinished(bookId) } }
+            is Books.Action.MarkNotStarted -> markProgress(bookId, "Marked as not started", refresh) { api.markNotStarted(bookId) }
+            is Books.Action.AddToContinue -> markProgress(bookId, "Added to Continue Listening", refresh) { api.addToContinue(bookId) }
         }
+    }
+
+    /**
+     * Change a book's saved progress. A book that is playing would save its position again straight
+     * after and undo the change, so it is stopped first.
+     */
+    private fun markProgress(bookId: String, done: String, refresh: () -> Unit, change: suspend () -> Unit) {
+        val stopped = if (player.book?.itemId == bookId && player.active) player.stop() else null
+        attempt({ stopped?.join(); change() }) { showToast(done); refreshMarks(); refresh() }
     }
 
     /** Start (or resume) a book. [from] is null to continue where the server left off. */
