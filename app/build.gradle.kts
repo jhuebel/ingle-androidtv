@@ -15,7 +15,7 @@ android {
         minSdk = 26          // Google TV / Android TV 8.0 and newer (Onn 4K and Onn 4K Pro ship with 11 or newer)
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
     }
 
     buildTypes {
