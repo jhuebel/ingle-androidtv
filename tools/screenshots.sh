@@ -94,6 +94,18 @@ key BACK 1.5
 key MENU 1.5
 shot remove-user
 
+# a book playing: the mini player bar and "Now playing" in the sidebar (last, since it shifts the sidebar rows)
+key BACK 1.5; key BACK 1.5
+launch
+sleep 3
+key DPAD_CENTER 3                                              # the first book on Home: its details
+key DPAD_CENTER 5                                              # Resume
+key BACK 2; key BACK 2                                         # leave the player, then the details
+shot mini-player
+key DPAD_LEFT 1.5
+shot sidebar-playing
+key BACK 0.8
+
 # the real server name and user must never reach the repo
 if [ -r "$LOGIN" ]; then
   real_user=$(sed -n 1p "$LOGIN"); real_host=$(sed -n 3p "$LOGIN" | sed 's#^https\?://##')

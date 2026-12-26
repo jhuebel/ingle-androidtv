@@ -29,6 +29,8 @@ The screensaver is **Mirrie Dancers**, a slow, diffuse aurora on true black that
 | **Authors** | **Search** books, series and authors as you type (three letters or more) |
 | ![Stats](docs/screenshots/stats.png) | ![Settings](docs/screenshots/settings.png) |
 | **Your stats**: streak, totals, the last seven days and recent sessions | **Settings**: library view, books per row, picture, PIN and the screensaver delay |
+| ![Mini player](docs/screenshots/mini-player.png) | ![Now playing in the sidebar](docs/screenshots/sidebar-playing.png) |
+| **Mini player**: a bar along the bottom while a book plays (OK opens the player) | **Now playing** appears first in the sidebar while a book is loaded |
 
 User names and servers in the screenshots come from a test server (`tools/mock-abs.py`). They are retaken by
 `tools/screenshots.sh`; see [Screenshots](#keeping-the-screenshots-current) below.
