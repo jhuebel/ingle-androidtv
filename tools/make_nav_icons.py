@@ -86,8 +86,11 @@ def library(line, poly, ring, disc, rrect, d, k):
 def chevron(line, poly, ring, disc, rrect, d, k):
     line([(6, 9), (12, 15), (18, 9)], BASE, 2.4)
 
+def playing(line, poly, ring, disc, rrect, d, k):
+    ring(12, 12, 9, BASE)
+    poly([(10, 8), (10, 16), (16, 12)], ACC, fill=True)
 os.makedirs(OUT, exist_ok=True)
 for fn, name in ((home, "home"), (books, "books"), (series, "series"), (authors, "authors"), (collections, "collections"),
                  (search, "search"), (stats, "stats"), (settings, "settings"), (switch, "switch"), (signout, "signout"),
-                 (library, "library"), (chevron, "chevron")):
+                 (library, "library"), (chevron, "chevron"), (playing, "playing")):
     make(fn, name)

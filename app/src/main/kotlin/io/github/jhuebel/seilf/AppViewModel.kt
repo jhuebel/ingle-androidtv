@@ -25,11 +25,14 @@ sealed interface Screen {
     object Main : Screen
 }
 
-/** The book that is loaded, for the screensaver to show. The player fills this in when it is built. */
+/** The book that is loaded, for the screensaver to show. */
 class NowPlaying(val title: String, val coverUrl: String, val chapter: String, val left: String)
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
-    var nowPlaying by mutableStateOf<NowPlaying?>(null)
+    val nowPlaying: NowPlaying?
+        get() = player.book?.takeIf { player.active }?.let {
+            NowPlaying(it.title, it.coverUrl, player.chapterTitle, Books.durationText((player.duration - player.time).coerceAtLeast(0.0)) + " left")
+        }
 
     val client = AbsClient(PrefsAccountStore(app))
     var screen: Screen by mutableStateOf(Screen.Loading)
@@ -55,6 +58,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---- signed in
 
     val api = LibraryApi(client)
+    val player = io.github.jhuebel.seilf.player.PlayerController(app, client, api, viewModelScope)
     val stack = mutableStateListOf<Route>()
     var libraries by mutableStateOf<List<Library>>(emptyList())
         private set
@@ -69,6 +73,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val libraryName get() = libraries.firstOrNull { it.id == libraryId }?.name.orEmpty()
 
     private fun enterMain() {
+        player.discard()
         stack.clear(); stack.add(Route.Home)
         libraries = emptyList(); libraryId = ""; marks = emptyMap(); loadError = ""
         client.account?.let { libraryView = it.libraryView; gridColumns = it.gridColumns }
@@ -129,10 +134,27 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Start (or resume) a book. [from] is null to continue where the server left off. */
-    fun play(bookId: String, from: Double?) { showToast("Playback is not built yet") }
+    fun play(bookId: String, from: Double?) {
+        // the book that is already playing just comes back on screen
+        if (from == null && player.book?.itemId == bookId && player.active) { if (route != Route.Player) open(Route.Player); return }
+        player.start(bookId, from)
+        if (route != Route.Player) open(Route.Player)
+    }
+
+    /** Stop the book and leave the player screen. */
+    fun stopPlaying() { player.stop(); back(); viewModelScope.launch { refreshMarks() } }
 
     fun open(route: Route) { stack.add(route) }
-    fun back(): Boolean { if (stack.size > 1) { stack.removeAt(stack.lastIndex); return true }; return false }
+    fun back(): Boolean {
+        if (stack.size <= 1) return false
+        val leaving = stack.removeAt(stack.lastIndex)
+        if (leaving == Route.Player) {
+            // a book that has ended or failed is done with; one still playing carries on
+            if (!player.active) player.stop()
+            viewModelScope.launch { refreshMarks() }
+        }
+        return true
+    }
     /** Go to a top-level place from the sidebar, replacing what was open. */
     fun goTo(route: Route) { stack.clear(); stack.add(Route.Home); if (route != Route.Home) stack.add(route) }
 
@@ -179,12 +201,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun remove(user: SavedUser) {
         viewModelScope.launch {
+            player.stop().join()
             client.removeUser(user.account.id)
             showUsers()
         }
     }
 
-    fun switchUser() = showUsers()
+    fun switchUser() { player.stop(); showUsers() }
 
     fun signOut() {
         val current = client.account ?: return showUsers()

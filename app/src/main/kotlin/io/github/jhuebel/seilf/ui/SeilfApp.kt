@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -18,6 +19,9 @@ import io.github.jhuebel.seilf.Screen
 @Composable
 fun SeilfApp(model: AppViewModel) {
     IdleWatch()
+    // the screen stays on while a book plays
+    val view = androidx.compose.ui.platform.LocalView.current
+    SideEffect { view.keepScreenOn = model.player.state == io.github.jhuebel.seilf.player.PlayState.Playing }
     Box(Modifier.fillMaxSize()) {
         Screens(model)
         // messages from anywhere in the app (errors, "not built yet") rise from the bottom for a few seconds

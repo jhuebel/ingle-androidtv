@@ -8,9 +8,9 @@ written from scratch in Kotlin with Compose for TV and Media3.
 black-green on books with gilt bands on a walnut shelf, with a gold thistle between two gold lines above them.
 Ingle is independent: it is not made by, affiliated with, or endorsed by the Audiobookshelf project.
 
-Status: in progress. Users (sign-in, saved users, optional PINs, pictures), the home shelves, browsing, book details and search work; playback, settings and stats are being ported.
+Status: in progress. Users (sign-in, saved users, optional PINs, pictures), the home shelves, browsing, book details, search and **playback** work; settings and stats are being ported. Playback streams with Media3 (ExoPlayer), keeps the server's listening session and sends progress every 15 s, and has chapters, speed, a sleep timer (minutes or end of chapter), bookmarks, smart rewind after a pause, the TV remote's media keys, and an offer of the next book in a series. It runs while the app is open; it does not yet keep playing as a background service or show in the system media controls.
 
-The screensaver is **Mirrie Dancers**, a slow, diffuse aurora on true black that drifts through the six forms of the northern lights and rests on black between them. The loaded book (cover, title, chapter, time left) drifts through it, or the Ingle shelf and the time when none is loaded; the player will fill that in when it is built. It starts after 5 minutes without a button press, and any button ends it. The pictures are drawn by `tools/make_aurora.py` (needs numpy and Pillow); `ui/MirrieDancers.kt` moves them.
+The screensaver is **Mirrie Dancers**, a slow, diffuse aurora on true black that drifts through the six forms of the northern lights and rests on black between them. The loaded book (cover, title, chapter, time left) drifts through it, or the Ingle shelf and the time when none is loaded; It starts after 5 minutes without a button press, and any button ends it. The pictures are drawn by `tools/make_aurora.py` (needs numpy and Pillow); `ui/MirrieDancers.kt` moves them.
 
 ## Screenshots
 | | |

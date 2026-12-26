@@ -51,6 +51,16 @@ import io.github.jhuebel.seilf.R
 @OptIn(ExperimentalTvMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
 fun MainScaffold(model: AppViewModel) {
+    // the player takes the whole screen, with no sidebar
+    if (model.route == Route.Player) {
+        BackHandler(false) {}
+        PlayerScreen(model)
+    } else Browsing(model)
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun Browsing(model: AppViewModel) {
     var open by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     BackHandler(open) { open = false }
@@ -129,6 +139,7 @@ private fun Sidebar(model: AppViewModel, rail: Boolean, close: () -> Unit) {
             }
             Spacer(Modifier.height(6.dp))
         }
+        if (model.player.active) Item(R.drawable.nav_playing, R.drawable.nav_playing_acc, "Now playing", false) { model.open(Route.Player); close() }
         Item(R.drawable.nav_home, R.drawable.nav_home_acc, "Home", isHome, Modifier.ifHere(isHome || !onEntry)) { go(Route.Home) }
         Item(R.drawable.nav_books, R.drawable.nav_books_acc, "All books", isAll, Modifier.ifHere(isAll)) { go(Route.Grid(GridKind.Books, "All books")) }
         Item(R.drawable.nav_series, R.drawable.nav_series_acc, "Series", isSeries, Modifier.ifHere(isSeries)) { go(Route.Grid(GridKind.Series, "Series")) }
